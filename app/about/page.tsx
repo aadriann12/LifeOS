@@ -23,7 +23,8 @@ export default function About() {
 						type="button"
 						className="outline"
 						onClick={async () => {
-							const { error } = await cloud!.auth.signInWithOAuth({
+							if (!cloud) return;
+							const { error } = await cloud.auth.signInWithOAuth({
 								provider: "google",
 								options: { redirectTo: location.origin + "/access" },
 							});

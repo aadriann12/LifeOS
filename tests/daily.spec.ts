@@ -149,6 +149,7 @@ test("backup rejection and recovery", async ({ page }) => {
 		buffer: Buffer.from(
 			JSON.stringify({
 				version: 1,
+				scope: "demo",
 				prefs: { ready: true, name: "Sample" },
 				items: [],
 			}),
@@ -188,4 +189,72 @@ test("run a routine and inspect habit history", async ({ page }) => {
 	await expect(page.locator(".heat").first().locator("button")).toHaveCount(
 		365,
 	);
+});
+test("offline demo reload, local edits and private fallback", async ({
+	context,
+	page,
+}) => {
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+	await page.reload();
+	await expect(page.locator(".hero")).toBeVisible();
+	await context.setOffline(true);
+	await page.reload();
+	await expect(page.locator(".hero")).toBeVisible();
+	await page.getByText("Añadir tarea", { exact: true }).click();
+	await page.getByLabel("Título").fill("Offline example");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator("main")).toContainText("Offline example");
+	await page.goto("/access");
+	await expect(page.locator("body")).toContainText("Sin conexión");
+});
+test("main screens stay within mobile and desktop widths", async ({ page }) => {
+	test.setTimeout(120000);
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	for (const width of [1440, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		if (width === 320) {
+			await page.locator(".avatar").click();
+			await page.getByLabel(/^Tema/).selectOption("dark");
+			await page.getByText("Guardar", { exact: true }).click();
+			await expect(page.locator("dialog")).toHaveCount(0);
+		}
+		for (const [j, label] of [
+			"Inicio",
+			"Hoy",
+			"Bandeja de entrada",
+			"Calendario",
+			"Tareas",
+			"Objetivos",
+			"Proyectos",
+			"Hábitos",
+			"Rutinas",
+			"Notas",
+			"Enfoque",
+			"Estadísticas",
+			"Más módulos",
+		].entries()) {
+			if (width === 320)
+				await page.locator(".mobilebar").getByText("Más").click();
+			await page
+				.locator(width === 320 ? "dialog nav" : "aside nav")
+				.getByText(label, { exact: true })
+				.click();
+			await expect(page.locator("dialog")).toHaveCount(0);
+			expect
+				.soft(
+					await page.evaluate(() => document.documentElement.scrollWidth),
+					label,
+				)
+				.toBe(width);
+			await page.screenshot({
+				path: "test-results/screen-" + width + "-" + j + ".png",
+			});
+		}
+	}
+	expect(errors).toEqual([]);
 });

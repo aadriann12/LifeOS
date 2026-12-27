@@ -10,7 +10,6 @@ import {
 	Flag,
 	Clock3,
 	Check,
-	ArrowRight,
 	Undo2,
 	Menu,
 	Droplets,
@@ -1173,7 +1172,11 @@ function Workspace({
 								className="text"
 								onClick={() =>
 									download(
-										JSON.stringify({ version: 1, ...data }),
+										JSON.stringify({
+											version: 1,
+											scope: privateMode ? "account" : "demo",
+											...data,
+										}),
 										"lifeos.json",
 									)
 								}
@@ -1190,8 +1193,13 @@ function Workspace({
 											const file = e.target.files?.[0];
 											if (!file || file.size > 4000000) throw Error();
 											const v = JSON.parse(await file.text());
-											if (v.version !== 1) throw Error();
+											if (
+												v.version !== 1 ||
+												v.scope !== (privateMode ? "account" : "demo")
+											)
+												throw Error();
 											preview(schema.parse(v));
+											fail("");
 											open("import");
 										} catch {
 											fail(t("Copia inválida", "Invalid backup"));
