@@ -1,3 +1,4 @@
+import { defaultLayout, layout } from "./layouts";
 import { z } from "zod";
 import { format, addDays } from "date-fns";
 import { TZDate } from "@date-fns/tz";
@@ -56,7 +57,30 @@ export function make(
 ) {
 	return item.parse({ id: crypto.randomUUID(), kind, title, ...props });
 }
+export const mobileOptions = [
+	"home",
+	"today",
+	"calendar",
+	"task",
+	"habit",
+	"goal",
+	"note",
+	"focus",
+	"routine",
+	"project",
+	"study",
+	"money",
+	"journal",
+	"workout",
+	"stats",
+] as const;
 export const settings = z.object({
+	shortcuts: z
+		.array(z.enum(mobileOptions))
+		.length(3)
+		.refine((xs) => new Set(xs).size === 3)
+		.default(["home", "calendar", "task"]),
+	layouts: z.array(layout).min(1).max(12).default([defaultLayout]),
 	name: z.string().max(80).default(""),
 	en: z.boolean().default(false),
 	zone: z

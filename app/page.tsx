@@ -41,6 +41,7 @@ import {
 	kinds,
 } from "../lib/model";
 import { nav, pages, type Page } from "../lib/navigation";
+import { Dashboard, LayoutEditor } from "./dashboard";
 import { TaskViews } from "./task-views";
 import { Routine } from "./routine";
 import { Metrics, Heatmaps } from "./metrics";
@@ -297,6 +298,11 @@ function Workspace({
 					onClick={() => editor(i)}
 				>
 					{i.title}
+					{i.due && (
+						<small>
+							{t("Vence", "Due")} · {i.due}
+						</small>
+					)}
 					{page !== "home" && (
 						<small>
 							{[
@@ -555,16 +561,86 @@ function Workspace({
 				</p>
 				{planButton}
 			</section>
-			<div className="dashboard">
-				<div>
-					{taskCard}
-					{!p.simple && !p.hidden.includes("habit") && habitCard}
-				</div>
-				<div>
-					{agendaCard}
-					{!p.simple && !p.hidden.includes("focus") && focus}
-				</div>
-			</div>
+			<Dashboard
+				t={t}
+				prefs={p}
+				configure={() => open("layout")}
+				cards={{
+					task: taskCard,
+					habit: habitCard,
+					calendar: agendaCard,
+					focus,
+					goal: (
+						<article>
+							<header>
+								<h2>{name("goal")}</h2>
+							</header>
+							{rows(
+								active
+									.filter((i) => i.kind === "goal" && pending(i))
+									.slice(0, 4),
+							)}
+						</article>
+					),
+					due: (
+						<article>
+							<header>
+								<h2>{t("Próximos vencimientos", "Upcoming deadlines")}</h2>
+							</header>
+							{rows(
+								due
+									.slice()
+									.sort((a, b) => a.due.localeCompare(b.due))
+									.slice(0, 5),
+							)}
+						</article>
+					),
+					next: (
+						<article>
+							<header>
+								<h2>{t("Próxima acción", "Next action")}</h2>
+							</header>
+							{rows(
+								daily
+									.filter(
+										(i) =>
+											!completed(i) &&
+											(!i.depends ||
+												tasks.some(
+													(d) => d.id === i.depends && d.state === "done",
+												)),
+									)
+									.slice(0, 1),
+							)}
+							<button
+								type="button"
+								className="text"
+								onClick={() => open("now")}
+							>
+								{t("¿Qué hago ahora?", "What now?")}
+							</button>
+						</article>
+					),
+					summary: (
+						<article>
+							<h2>{t("Últimos 7 días", "Last 7 days")}</h2>
+							<p>
+								{active
+									.filter((i) => i.kind === "session" && week.includes(i.date))
+									.reduce((n, i) => n + i.duration, 0)}{" "}
+								min · {t("Tiempo registrado", "Recorded time")}
+							</p>
+							<button
+								type="button"
+								className="text"
+								onClick={() => visit("stats")}
+							>
+								{name("stats")}
+							</button>
+						</article>
+					),
+				}}
+			/>
 		</>
 	);
 	const suggestion =
@@ -587,27 +663,29 @@ function Workspace({
 					.slice(0, 3)
 			: [];
 	const title =
-		modal === "routine"
-			? name("routine")
-			: modal === "scope"
-				? t("Editar evento", "Edit event")
-				: modal === "editor"
-					? draft?.title
-						? t("Editar", "Edit")
-						: t("Crear", "Create")
-					: modal === "plan"
-						? action
-						: modal === "search"
-							? t("Buscar", "Search")
-							: modal === "now"
-								? t("¿Qué hago ahora?", "What now?")
-								: modal === "alerts"
-									? t("Próximos vencimientos", "Upcoming deadlines")
-									: modal === "import"
-										? t("Restaurar copia", "Restore backup")
-										: modal === "menu"
-											? "LifeOS"
-											: name("settings");
+		modal === "layout"
+			? t("Personalizar panel", "Customize dashboard")
+			: modal === "routine"
+				? name("routine")
+				: modal === "scope"
+					? t("Editar evento", "Edit event")
+					: modal === "editor"
+						? draft?.title
+							? t("Editar", "Edit")
+							: t("Crear", "Create")
+						: modal === "plan"
+							? action
+							: modal === "search"
+								? t("Buscar", "Search")
+								: modal === "now"
+									? t("¿Qué hago ahora?", "What now?")
+									: modal === "alerts"
+										? t("Próximos vencimientos", "Upcoming deadlines")
+										: modal === "import"
+											? t("Restaurar copia", "Restore backup")
+											: modal === "menu"
+												? "LifeOS"
+												: name("settings");
 	const list =
 		page === "today"
 			? daily
@@ -869,8 +947,8 @@ function Workspace({
 				</main>
 			</div>
 			<nav className="mobilebar">
-				{link("home")}
-				{link("calendar")}
+				{link(p.shortcuts[0])}
+				{link(p.shortcuts[1])}
 				<button
 					type="button"
 					className="primary"
@@ -879,7 +957,7 @@ function Workspace({
 				>
 					<Plus />
 				</button>
-				{link("task")}
+				{link(p.shortcuts[2])}
 				<button type="button" onClick={() => open("menu")}>
 					<MoreHorizontal />
 					{t("Más", "More")}
@@ -1074,6 +1152,15 @@ function Workspace({
 							t={t}
 							submit={async (value) => {
 								if (await save(value)) close();
+							}}
+						/>
+					)}
+					{modal === "layout" && (
+						<LayoutEditor
+							prefs={p}
+							t={t}
+							submit={async (prefs) => {
+								if (await save({ ...data, prefs })) close();
 							}}
 						/>
 					)}

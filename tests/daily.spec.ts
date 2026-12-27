@@ -275,3 +275,29 @@ test("editable task table, saved views and bulk undo", async ({ page }) => {
 	await page.getByText("Guardar vista").click();
 	await expect(page.getByText("Table", { exact: true })).toBeVisible();
 });
+test("dashboard layouts persist independently", async ({ page }) => {
+	await page.getByText("Personalizar panel").click();
+	await page.getByText("Duplicar", { exact: true }).click();
+	await page.getByLabel("Hábitos", { exact: true }).selectOption("hidden");
+	await page.getByLabel("Objetivos", { exact: true }).selectOption("wide");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.reload();
+	await expect(page.locator("main")).toContainText("Leer 24 libros");
+	await expect(page.locator("main")).not.toContainText("Beber agua");
+	await page.getByText("Personalizar panel").click();
+	await page.getByLabel(/^Distribución activa/).selectOption("1");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator("main")).toContainText("Beber agua");
+});
+test('mobile shortcut survives reload',async({page})=>{
+ await page.setViewportSize({width:375,height:815})
+ await page.locator('.avatar').click()
+ await page.getByText('Accesos del móvil').click()
+ await page.getByLabel(/^Acceso 2/).selectOption('note')
+ await page.getByText('Guardar',{exact:true}).click()
+ await expect(page.locator('dialog')).toHaveCount(0)
+ await page.reload()
+ await page.locator('.mobilebar').getByText('Notas').click()
+ await expect(page.locator('main h1')).toHaveText('Notas')
+})

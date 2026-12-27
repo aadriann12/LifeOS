@@ -1,7 +1,7 @@
 import { Days } from "./onboarding";
 import { useState } from "react";
 import { nav, pages, type Translate } from "../lib/navigation";
-import type { Data } from "../lib/model";
+import { mobileOptions, type Data } from "../lib/model";
 export function SettingsForm({
 	data,
 	t,
@@ -134,6 +134,32 @@ export function SettingsForm({
 						</label>
 					))}
 				</div>
+			</details>
+			<details>
+				<summary>{t("Accesos del móvil", "Mobile shortcuts")}</summary>
+				{p.shortcuts.map((id, j) => (
+					<label key={id}>
+						{t("Acceso", "Shortcut")} {j + 1}
+						<select
+							value={id}
+							onChange={(e) => {
+								const shortcuts = p.shortcuts.slice();
+								shortcuts[j] = e.target.value as typeof id;
+								set({ ...p, shortcuts });
+							}}
+						>
+							{mobileOptions.map((k) => (
+								<option
+									key={k}
+									value={k}
+									disabled={id !== k && p.shortcuts.includes(k)}
+								>
+									{t(nav[k][1], nav[k][2])}
+								</option>
+							))}
+						</select>
+					</label>
+				))}
 			</details>
 			<small>Ctrl / ⌘ K · {t("Buscar", "Search")}</small>
 			<button type="submit" className="primary" disabled={p.start >= p.end}>

@@ -131,3 +131,4 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 - 05–08: added routine step timer, habit heatmap and daily metric drill-down. Test recorded session sums separately from estimates. Routine-to-habit linking is pending.
 - 12a: public demo reload, offline task save and account fallback verified in Chromium. Private caching and replay remain deliberately disabled. Backups have an explicit scope check to prevent accidental demo/account mixing.
 - 02b: table edits, saved views, bulk changes, timeline and matrix added. Chromium exercised table save, bulk deletion, undo and saved view creation. Task history, advanced states and large dataset performance remain open.
+- 02a and 12b: eight widget choices, named layouts with position/width controls and three configurable bottom shortcuts tested across reload. Demo onboarding works. Additional availability fields and complete internationalization remain.
