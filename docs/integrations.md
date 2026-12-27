@@ -1,6 +1,6 @@
 # Integrations and data portability
 
-Enable Google only as a Supabase identity provider. No calendar scopes are requested. OAuth uses PKCE and browser session persistence. Never include a client secret or service role in a NEXT_PUBLIC variable. The public contact and repository are build-time settings. Leave them empty to hide links.
+Enable email with confirmation in Supabase Auth. Google OAuth is optional. No calendar scopes are requested. OAuth uses PKCE and browser session persistence. Never include a client secret or service role in a NEXT_PUBLIC variable. The public contact and repository are build-time settings. Leave them empty to hide links.
 
 Backup schema v1 contains version, scope (demo or account), prefs and items. Settings accepts JSON up to 4,000,000 bytes, previews count and sample titles and requires explicit replacement. It rejects mismatched scopes and strips unknown keys through Zod. Individual records export title and body as Markdown. Files are unencrypted. Keep them private.
 

@@ -1,24 +1,6 @@
 "use client";
-import { cloud } from "../../lib/cloud";
-import { useState } from "react";
+import { SignIn } from "../sign-in";
 export default function About() {
-	const [error, setError] = useState("");
-	const [signingIn, setSigningIn] = useState(false);
-	async function signIn() {
-		if (!cloud) return;
-		setError("");
-		setSigningIn(true);
-		try {
-			const { error } = await cloud.auth.signInWithOAuth({
-				provider: "google",
-				options: { redirectTo: location.origin + "/access" },
-			});
-			if (error) throw error;
-		} catch {
-			setError("No se pudo conectar con Google. Vuelve a intentarlo.");
-			setSigningIn(false);
-		}
-	}
 	return (
 		<main className="about">
 			<a className="brand" href="/">
@@ -30,24 +12,10 @@ export default function About() {
 				Convierte ideas en tareas, encuentra huecos entre reuniones y reserva
 				tiempo para tus objetivos.
 			</p>
-			<div className="row">
-				<a className="primary" href="/">
-					Probar la demo
-				</a>
-				{cloud ? (
-					<button
-						type="button"
-						className="outline"
-						disabled={signingIn}
-						onClick={signIn}
-					>
-						{signingIn ? "Conectando…" : "Continuar con Google"}
-					</button>
-				) : (
-					<span>Acceso con Google sin configurar</span>
-				)}
-			</div>
-			<p role="alert">{error}</p>
+			<SignIn />
+			<a className="primary" href="/?demo=1">
+				Probar la demo local
+			</a>
 			<img
 				className="shot"
 				src="/dashboard.webp"
@@ -66,13 +34,13 @@ export default function About() {
 			</details>
 			<details>
 				<summary>¿Necesito una cuenta?</summary>La demo se guarda en este
-				navegador. Las cuentas usan Google y Supabase por separado.
+				navegador. Tu cuenta personal guarda los cambios en Supabase.
 			</details>
 			<footer>
 				<h3>Privacidad</h3>Los datos de la demo son visibles para quien utilice
 				este navegador. No introduzcas datos sensibles. Las cuentas guardan su
-				contenido en Supabase y usan Google para iniciar sesión. Puedes exportar
-				tus datos desde Configuración.
+				contenido en Supabase y admiten correo y contraseña o Google. Puedes
+				exportar tus datos desde Configuración.
 				<h3>Términos de uso</h3>Versión experimental. Conserva copias propias.
 				No introduzcas credenciales ni datos bancarios.
 				<p>

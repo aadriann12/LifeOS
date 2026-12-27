@@ -13,7 +13,14 @@ export async function GET(req: Request) {
 	const {
 		data: { user },
 	} = await db.auth.getUser(authorization.slice(7));
-	if (user?.app_metadata.provider !== "google") return fail(401);
+	if (
+		!user ||
+		!(
+			user.app_metadata.provider === "google" ||
+			(user.app_metadata.provider === "email" && user.email_confirmed_at)
+		)
+	)
+		return fail(401);
 	if (req.method === "GET") {
 		const { data: active, error: sessionError } =
 			await db.rpc("has_active_session");

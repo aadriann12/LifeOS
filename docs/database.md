@@ -1,6 +1,6 @@
 # Database
 
-Apply supabase/001.sql, supabase/002.sql and supabase/003.sql in order once in a new Supabase database. The test harness provides Auth roles and a synthetic auth.uid() for embedded PostgreSQL.
+Apply supabase/001.sql, supabase/002.sql, supabase/003.sql and supabase/migrations/20261227224240_verified_email_accounts.sql in order once in a new Supabase database. The test harness provides Auth roles and a synthetic auth.uid() for embedded PostgreSQL.
 
 ```mermaid
 erDiagram
@@ -29,3 +29,5 @@ RLS scopes reads to auth.uid(). Authenticated clients cannot write tables direct
 Migration 002 adds a private fixed-window write counter (120 successful profile mutations per owner per minute) and a caller-only erasure function. Erasure requires explicit DELETE confirmation and a matching auth.sessions row created in the past ten minutes. It depends on Supabase Auth schema access for the migration role. Verify against a disposable hosted project including any future storage foreign keys. Revoking sessions does not necessarily invalidate outstanding JWTs immediately.
 
 Migration 003 restricts owner reads and wraps mutation RPCs with a Google provider and live Auth session check. It requires the Supabase session columns id, user_id, not_after and created_at and the session_id JWT claim. The previous implementations move to lifeos_private without API execution grants. Do not expose this schema. Keep application access disabled until all migrations have been applied. Test a revoked session at the database and HTTP layers on every Auth upgrade.
+
+The verified email migration additionally permits confirmed email accounts with a live session. It checks auth.users.email_confirmed_at inside the existing session guard.

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { get, update } from "idb-keyval";
-import { cloud } from "./cloud";
+import { cloud, recovering } from "./cloud";
 import { type Data, schema, settings } from "./model";
 import { demo } from "./demo";
 const key = "lifeos:demo:1";
 const expired = "Sesión caducada / Session expired";
 const loginFailed =
-	"No se pudo completar el acceso con Google. Vuelve a iniciar sesión. / Google sign-in could not finish. Please try again.";
+	"El enlace ha caducado o no se pudo completar el acceso. Vuelve a iniciar sesión. / Sign-in could not finish. Please try again.";
 export function useWorkspace() {
+	const [recovery, resetPassword] = useState(false);
 	const [data, show] = useState<Data>(),
 		[error, fail] = useState(""),
 		[busy, wait] = useState(false),
@@ -68,6 +69,17 @@ export function useWorkspace() {
 		mode(real);
 		async function load() {
 			if (!real) {
+				if (
+					cloud &&
+					navigator.onLine &&
+					!new URLSearchParams(location.search).has("demo")
+				) {
+					const {
+						data: { session },
+					} = await cloud.auth.getSession();
+					if (active) location.replace(session ? "/access" : "/about");
+					return;
+				}
 				let saved = await get(key);
 				if (saved === undefined) {
 					// Seed once, even when two fresh tabs race to create the workspace.
@@ -99,6 +111,10 @@ export function useWorkspace() {
 				return;
 			}
 			owner.current = session.user.id;
+			if (recovering) {
+				resetPassword(true);
+				return;
+			}
 			const snapshot = await request();
 			revision.current = snapshot?.revision ?? 0;
 			if (active)
@@ -168,6 +184,7 @@ export function useWorkspace() {
 		}
 	}
 	return {
+		recovery,
 		timerKey: privateMode ? "timer:" + owner.current : "timer:demo",
 		data,
 		error,

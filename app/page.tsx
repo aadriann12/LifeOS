@@ -27,6 +27,7 @@ import {
 import { TZDate } from "@date-fns/tz";
 import { splitSeries, type Scope } from "../lib/series";
 import { Calendar } from "./calendar";
+import { SignIn } from "./sign-in";
 import { Account } from "./account";
 import { cloud } from "../lib/cloud";
 import {
@@ -64,6 +65,12 @@ const Transfer = dynamic(() => import("./transfer"), {
 });
 export default function App() {
 	const store = useWorkspace();
+	if (store.recovery)
+		return (
+			<main className="about">
+				<SignIn recovery />
+			</main>
+		);
 	if (!store.data)
 		return (
 			<main className="loading">

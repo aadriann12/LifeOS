@@ -17,7 +17,7 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
 [x] | 01a | Bootstrap strict Next App Router | P0 | 00b | app | Local fonts, tokens, responsive shell and CI build | Typecheck, lint, production build and viewport sweep | none known | Keep adapters replaceable
-[~] | 01b | Google identity and persistence | P0 | 01a | supabase | Verify session on server, scope mutations, handle conflicts and delete account | Two principals, stale revision, logout, expiration, SQL RLS | live credentials | Validate at trust boundaries
+[~] | 01b | Verified identity and persistence | P0 | 01a | supabase | Verify session on server, scope mutations, handle conflicts and delete account | Two principals, stale revision, logout, expiration, SQL RLS | live credentials | Validate at trust boundaries
 [ ] | 01c | Private uploads | P1 | 01a | storage | Limit type and size, issue temporary URLs, log metadata only | Expired links and cross-owner denial | live credentials | Never seed private accounts
 
 ## 2 — Daily workspace
@@ -155,3 +155,5 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 ## Public source preparation
 - 13c: ignore local provider state, credentials, personal backups and browser sessions. Pin workflow actions by commit and verify the Gitleaks archive before scanning history. Keep checkout credentials out of the working copy. A public source release does not authorize production use.
+
+- 01b update: email signup, login and password recovery added. Verified the hosted migration with rolled-back synthetic sessions for confirmed, unconfirmed and unrelated accounts. Local checks passed (17 Vitest, 20 Chromium). Mail delivery and the owner’s first login remain pending.

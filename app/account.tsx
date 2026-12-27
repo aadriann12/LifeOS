@@ -31,8 +31,8 @@ export function Account({
 				if (!r.ok)
 					throw Error(
 						t(
-							"No se pudo borrar. Vuelve a entrar con Google y reintenta.",
-							"Deletion failed. Sign in with Google again and retry.",
+							"No se pudo borrar. Vuelve a iniciar sesión y reintenta.",
+							"Deletion failed. Sign in again and retry.",
 						),
 					);
 			}

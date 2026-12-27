@@ -1,6 +1,6 @@
 # Architecture
 
-Next.js App Router serves the public site at /about, browser sandbox at / and cloud workspace at /access. The latter is a static shell with a session gate. Only /api/data returns private state. Browser requests use explicit bearer authorization instead of ambient cookies. Both server and client parse mutations with the same Zod model. The API checks the user via Auth and invokes PostgreSQL as the caller. No service role is needed.
+Next.js App Router serves the public site at /about, browser sandbox at /?demo=1 and cloud workspace at /access. The latter is a static shell with a session gate. Only /api/data returns private state. Browser requests use explicit bearer authorization instead of ambient cookies. Both server and client parse mutations with the same Zod model. The API checks the user via Auth and invokes PostgreSQL as the caller. No service role is needed.
 
 - app/page.tsx owns navigation, dialog dispatch and dashboard composition. Editor, settings, onboarding, timer and dialog primitives are separate components. Calendar, task views, metrics, planning and layout controls are separate components. Extract search and dashboard selectors next.
 - lib/store.ts handles revisions, one-step undo and storage errors. Demo writes use an IndexedDB transaction. Account saves use a synchronous round trip. A failed mutation leaves the old view in place. Conflict recovery currently requires reload and re-entry.
