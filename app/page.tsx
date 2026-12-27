@@ -20,7 +20,6 @@ import {
 	MoreHorizontal,
 	CheckCircle2,
 	Timer,
-	ListFilter,
 	Repeat2,
 	ArrowUpRight,
 } from "lucide-react";
@@ -42,6 +41,7 @@ import {
 	kinds,
 } from "../lib/model";
 import { nav, pages, type Page } from "../lib/navigation";
+import { TaskViews } from "./task-views";
 import { Routine } from "./routine";
 import { Metrics, Heatmaps } from "./metrics";
 import { Planning } from "./planning";
@@ -92,8 +92,6 @@ function Workspace({
 		[place, setPlace] = useState(""),
 		[available, limit] = useState(30),
 		[count, more] = useState(50),
-		[filter, filterBy] = useState(""),
-		[board, toggle] = useState(false),
 		[incoming, preview] = useState<Data>(),
 		[online, connect] = useState(true);
 	const date = new TZDate(now, p.zone),
@@ -121,10 +119,9 @@ function Workspace({
 		}
 		go(k);
 		close();
-		filterBy("");
+
 		more(50);
 		selectDay("");
-		toggle(false);
 	};
 	const editOccurrence = (i: Item, d: string) => {
 		if (i.kind !== "event" || i.repeat === "none") return editor(i);
@@ -611,7 +608,7 @@ function Workspace({
 										: modal === "menu"
 											? "LifeOS"
 											: name("settings");
-	const list = (
+	const list =
 		page === "today"
 			? daily
 			: page === "inbox"
@@ -620,15 +617,7 @@ function Workspace({
 					? items.filter((i) => i.state === "trash")
 					: page === "task"
 						? tasks
-						: active.filter((i) => i.kind === page)
-	).filter(
-		(i) =>
-			!filter ||
-			(filter === "late" && i.due && i.due < today && pending(i)) ||
-			(filter === "week" && i.date >= today && i.date <= shift(today, 6)) ||
-			(filter === "none" && !i.date) ||
-			filter === i.state,
-	);
+						: active.filter((i) => i.kind === page);
 	const newKind =
 		page === "inbox"
 			? "idea"
@@ -852,65 +841,15 @@ function Workspace({
 												ct
 											</h2>
 										)}
-										{page === "task" && (
-											<header>
-												<ListFilter />
-												<select
-													aria-label="Filter"
-													value={filter}
-													onChange={(e) => filterBy(e.target.value)}
-												>
-													{["", "week", "late", "none", "done"].map((v, j) => (
-														<option value={v} key={v}>
-															{t(
-																[
-																	"Todas",
-																	"7 días",
-																	"Vencidas",
-																	"Sin fecha",
-																	"Completadas",
-																][j],
-																["All", "7 days", "Overdue", "Undated", "Done"][
-																	j
-																],
-															)}
-														</option>
-													))}
-												</select>
-												<button
-													type="button"
-													className="outline"
-													onClick={() => toggle(!board)}
-												>
-													{board ? t("Lista", "List") : "Kanban"}
-												</button>
-											</header>
-										)}
-										{board ? (
-											<div className="board">
-												{(["open", "doing", "done"] as const).map((s, j) => (
-													<section
-														aria-label={s}
-														key={s}
-														onDragOver={(e) => e.preventDefault()}
-														onDrop={(e) => {
-															const i = tasks.find(
-																(x) =>
-																	x.id === e.dataTransfer.getData("text/plain"),
-															);
-															if (i) update({ ...i, state: s });
-														}}
-													>
-														<h3>
-															{t(
-																["Pendiente", "En progreso", "Completada"][j],
-																s,
-															)}
-														</h3>
-														{rows(list.filter((i) => i.state === s))}
-													</section>
-												))}
-											</div>
+										{page === "task" ? (
+											<TaskViews
+												data={data}
+												t={t}
+												today={today}
+												rows={rows}
+												save={save}
+												edit={editor}
+											/>
 										) : (
 											rows(page === "focus" ? sessions : list)
 										)}

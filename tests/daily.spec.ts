@@ -258,3 +258,20 @@ test("main screens stay within mobile and desktop widths", async ({ page }) => {
 	}
 	expect(errors).toEqual([]);
 });
+test("editable task table, saved views and bulk undo", async ({ page }) => {
+	await page.locator("aside").getByText("Tareas").click();
+	await page.getByLabel("Vista", { exact: true }).selectOption("2");
+	const first = page.locator(".editRow").first();
+	await first.getByLabel("Título").fill("Revised");
+	await first.getByTitle("Guardar fila").click();
+	await expect(page.getByLabel("Seleccionar Revised")).toBeVisible();
+	await page.getByLabel("Seleccionar Revised").check();
+	await page.getByTitle("Eliminar selección").click();
+	await expect(page.getByLabel("Seleccionar Revised")).toHaveCount(0);
+	await page.getByTitle("Deshacer").click();
+	await expect(page.getByLabel("Seleccionar Revised")).toBeVisible();
+	await page.getByText("Vistas guardadas", { exact: false }).click();
+	await page.getByLabel("Nombre de la vista").fill("Table");
+	await page.getByText("Guardar vista").click();
+	await expect(page.getByText("Table", { exact: true })).toBeVisible();
+});

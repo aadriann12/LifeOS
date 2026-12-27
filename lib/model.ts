@@ -75,6 +75,16 @@ export const settings = z.object({
 		.string()
 		.regex(/^#[0-9a-f]{6}$/i)
 		.default("#6055e9"),
+	views: z
+		.array(
+			z.object({
+				name: z.string().trim().min(1).max(70),
+				mode: z.number().int().min(0).max(4),
+				filter: z.number().int().min(0).max(7),
+				query: z.string().max(512),
+			}),
+		)
+		.default([]),
 	lastPlan: z
 		.array(
 			z.object({

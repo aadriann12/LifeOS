@@ -1068,3 +1068,31 @@ aside nav button {
 		flex-wrap: nowrap;
 	}
 }
+.editRow {
+	grid-template-columns: 24px minmax(0, 1fr) 155px 35px;
+	align-items: center;
+	margin-top: 8px;
+	gap: 6px;
+}
+.ordered {
+	padding: 10px 15px;
+	border-left: 3px solid var(--accent);
+	border-radius: 0;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+.ordered small {
+	min-width: 105px;
+}
+@media (max-width: 720px) {
+	.editRow {
+		grid-template-columns: 22px minmax(0, 1fr) 35px;
+	}
+	.editRow input[type="date"] {
+		grid-column: 2;
+	}
+	.editRow button {
+		grid-column: 3;
+		grid-row: 1 / 3;
+	}
+}
