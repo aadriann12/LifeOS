@@ -9,7 +9,7 @@ Organizador personal con planificación por reglas. Versión de desarrollo con d
 1. Instala Node 24 y ejecuta `npm ci` en la raíz del proyecto.
 2. Ejecuta `npm run dev` y abre http://localhost:3000. La demo guarda datos ficticios en IndexedDB y se reinicia al borrar los datos del sitio. No introduzcas información sensible.
 3. Pulsa Crear y escribe «Leer mañana a las 18:00». Revisa la interpretación. Usa Organizar mi día para previsualizar huecos y Ctrl/Cmd+K para buscar.
-4. Para cuentas aplica supabase/001.sql y supabase/002.sql en orden en un proyecto nuevo. Crea un cliente OAuth web en Google con la URL de retorno de Supabase. Configura únicamente Google en Auth y autoriza http://localhost:3000/access.
+4. Para cuentas aplica supabase/001.sql, supabase/002.sql y supabase/003.sql en orden en un proyecto nuevo. Crea un cliente OAuth web en Google con la URL de retorno de Supabase. Configura únicamente Google en Auth y autoriza http://localhost:3000/access.
 5. Copia .env.example a .env.local. Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. NEXT_PUBLIC_CONTACT y NEXT_PUBLIC_REPOSITORY_URL son opcionales. Guarda el secreto de Google solo en Supabase. Reinicia y entra desde /about.
 
 ## Funciones y límites

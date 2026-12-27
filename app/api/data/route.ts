@@ -15,6 +15,10 @@ export async function GET(req: Request) {
 	} = await db.auth.getUser(authorization.slice(7));
 	if (user?.app_metadata.provider !== "google") return fail(401);
 	if (req.method === "GET") {
+		const { data: active, error: sessionError } =
+			await db.rpc("has_active_session");
+		if (sessionError) return fail(500);
+		if (!active) return fail(401);
 		const { data, error } = await db.rpc("workspace");
 		return error
 			? fail(500)
@@ -53,7 +57,15 @@ export async function GET(req: Request) {
 		data: parsed.data,
 	});
 	return error
-		? fail(error.code === "P0429" ? 429 : 500)
+		? fail(
+				error.code === "P0429"
+					? 429
+					: error.code === "42501"
+						? 401
+						: error.code === "22001"
+							? 413
+							: 500,
+			)
 		: data === null
 			? fail(409)
 			: Response.json(data);

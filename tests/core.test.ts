@@ -116,15 +116,18 @@ test("Postgres owner policies, stale writes and cascade", async () => {
 	await db.exec(`create role anon;create role authenticated;create schema auth;
  create table auth.users(id uuid primary key);
  insert into auth.users values ('${a}'),('${b}');
- create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade,created_at timestamptz);
- insert into auth.sessions values ('${a}','${a}',now()),('${b}','${b}',now()-interval '1 hour');
- create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id',current_setting('request.uid')) $$;
+ create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade,created_at timestamptz,not_after timestamptz);
+ insert into auth.sessions(id,user_id,created_at) values ('${a}','${a}',now()),('${b}','${b}',now()-interval '1 hour');
+ create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id',current_setting('request.uid'),'app_metadata',jsonb_build_object('provider',current_setting('request.provider'))) $$;
  create function auth.uid() returns uuid language sql stable as $$ select current_setting('request.uid')::uuid $$;
  grant usage on schema auth to authenticated;`);
 	await db.exec(readFileSync("supabase/001.sql", "utf8"));
 	await db.exec(readFileSync("supabase/002.sql", "utf8"));
+	await db.exec(readFileSync("supabase/003.sql", "utf8"));
 	const login = (id: string) =>
-		db.exec(`set role authenticated;set request.uid='${id}'`);
+		db.exec(
+			`set role authenticated; set request.provider='google';set request.uid='${id}'`,
+		);
 	const write = async (expected: number) =>
 		(
 			await db.query("select public.save_workspace($1,$2::jsonb) as rev", [
@@ -159,6 +162,17 @@ test("Postgres owner policies, stale writes and cascade", async () => {
 	expect((await db.query("select owner from public.entries")).rows).toEqual([
 		{ owner: a },
 	]);
+	await login(a);
+	await db.exec("set request.provider='email'");
+	expect((await db.query("select * from public.entries")).rows).toHaveLength(0);
+	await expect(write(2)).rejects.toThrow();
+	await db.exec("reset role;delete from auth.sessions");
+	await login(a);
+	expect((await db.query("select * from public.profiles")).rows).toHaveLength(
+		0,
+	);
+	await expect(write(2)).rejects.toThrow();
+	expect(await erase()).toEqual({ removed: false });
 	await db.close();
 }, 30000);
 import { splitSeries } from "../lib/series";

@@ -21,7 +21,7 @@ A personal organizer with deterministic day planning. **Development preview.** T
 ## Architecture and account setup
 Next.js App Router, React, strict TypeScript, Geist, Lucide, CSS tokens, Zod and date-fns. Domain code lives in lib, UI and the authenticated HTTP route in app. Supabase PostgreSQL stores owner-scoped entries with RLS and revision checks. See [architecture](docs/architecture.md), [schema](docs/database.md), [planning](docs/planning-engine.md) and [design](docs/design-system.md).
 
-1. Apply supabase/001.sql and supabase/002.sql in order to a new Supabase database. Configure a Google OAuth web client with the Supabase callback and enable Google alone in Auth. Allowlist http://localhost:3000/access.
+1. Apply supabase/001.sql, supabase/002.sql and supabase/003.sql in order to a new Supabase database. Configure a Google OAuth web client with the Supabase callback and enable Google alone in Auth. Allowlist http://localhost:3000/access.
 2. Copy .env.example to .env.local. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Optional NEXT_PUBLIC_REPOSITORY_URL and NEXT_PUBLIC_CONTACT populate the public footer. Never add a secret key here.
 3. Restart, visit /about and use Google sign-in. Follow [staging deployment](docs/deployment.md) for Vercel and security gates.
 

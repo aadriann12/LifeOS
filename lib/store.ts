@@ -28,6 +28,12 @@ export function useWorkspace() {
 				? JSON.stringify({ ...change, revision: revision.current })
 				: undefined,
 		});
+		if (r.status === 401) {
+			show(undefined);
+			remember(undefined);
+			localStorage.removeItem("timer:" + owner.current);
+			throw Error("Sesión caducada / Session expired");
+		}
 		if (!r.ok)
 			throw Error(
 				r.status === 409

@@ -1,6 +1,6 @@
 # Private staging
 
-1. Use Node 24, a clean Supabase project and a private staging origin. Run supabase/001.sql and supabase/002.sql in order once with the SQL editor. Check that Auth, public and storage permissions have no legacy grants.
+1. Use Node 24, a clean Supabase project and a private staging origin. Run supabase/001.sql, supabase/002.sql and supabase/003.sql in order once with the SQL editor. Check that Auth, public and storage permissions have no legacy grants.
 2. Create a Google web OAuth client. Add the exact callback shown by Supabase (https://PROJECT.supabase.co/auth/v1/callback). Configure the consent screen and two synthetic test identities. Put client ID and secret only in Supabase Auth. Enable Google and disable email, anonymous and other providers.
 3. Set Auth Site URL to the staging origin. Allowlist the exact /access URL and http://localhost:3000/access for local work. Avoid wildcard production redirects.
 4. Configure the variables listed in .env.example in Vercel for staging. Use the public publishable key. Select Next.js and Node 24, install with npm ci, build with npm run build. Protect the preview. Test /about → Google → /access in separate profiles. Build again when public environment values change.

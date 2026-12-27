@@ -1,6 +1,6 @@
 # Verification guide
 
-Run npm ci on Node 24. npm run check runs strict TypeScript and Biome. npm test executes Vitest including supabase/001.sql and supabase/002.sql on disposable PGlite. This is actual embedded PostgreSQL with synthetic Auth roles. It does not exercise hosted Auth, PostgREST or Storage.
+Run npm ci on Node 24. npm run check runs strict TypeScript and Biome. npm test executes Vitest including supabase/001.sql, supabase/002.sql and supabase/003.sql on disposable PGlite. This is actual embedded PostgreSQL with synthetic Auth roles. It does not exercise hosted Auth, PostgREST or Storage.
 
 Run npm run build then npm run e2e. Playwright starts next start on loopback port 3100. Install Chromium with npx playwright install chromium unless /usr/bin/chromium is available. Screenshots in ignored test-results cover widths 320, 375, 390, 430, 768, 1024, 1440 and 1920. Tests use synthetic records and a fixed clock. Review keyboard navigation and rendering manually, including dark mode and error states.
 
