@@ -17,7 +17,7 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
 [~] | 01a | Bootstrap strict Next App Router | P0 | 00b | app | Local fonts, tokens, responsive shell and CI build | Typecheck, lint, production build and viewport sweep | none known | Keep adapters replaceable
-[ ] | 01b | Google identity and persistence | P0 | 01a | supabase | Verify session on server, scope mutations, handle conflicts and delete account | Two principals, stale revision, logout, expiration, SQL RLS | live credentials | Validate at trust boundaries
+[~] | 01b | Google identity and persistence | P0 | 01a | supabase | Verify session on server, scope mutations, handle conflicts and delete account | Two principals, stale revision, logout, expiration, SQL RLS | live credentials | Validate at trust boundaries
 [ ] | 01c | Private uploads | P1 | 01a | storage | Limit type and size, issue temporary URLs, log metadata only | Expired links and cross-owner denial | live credentials | Never seed private accounts
 
 ## 2 — Daily workspace
@@ -26,14 +26,14 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 ---|---|---|---|---|---|---|---|---|---
 [ ] | 02a | Personal setup and home | P0 | 01a | dashboard | Optional five steps, switch modules, layout presets and simple view | Empty profile, skip, reload, keyboard | none known | Keep adapters replaceable
 [ ] | 02b | Task lifecycle and inbox | P0 | 01a | tasks | Create, classify, duplicate, defer, restore, bulk edit, save filters and history | CRUD, undo and reload | none known | Validate at trust boundaries
-[ ] | 02c | Spanish capture | P0 | 01a | capture | Preview dates, durations, tags, priorities, projects and repeat rules | Six reference sentences and ambiguous dates | none known | Never seed private accounts
+[~] | 02c | Spanish capture | P0 | 01a | capture | Preview dates, durations, tags, priorities, projects and repeat rules | Six reference sentences and ambiguous dates | none known | Never seed private accounts
 [ ] | 02d | Calendar | P0 | 01a | calendar | Day, week, month, year and agenda with editable series and exceptions | DST, overnight, leap year and conflicts | none known | Preserve date-only values
 
 ## 3 — Scheduling
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 03a | Allocate work | P0 | 02b | planner | Rank by urgency, energy, deadlines and goals, respect dependencies, buffer, travel, breaks and fixed slots | Capacity, cycles, impossible deadlines and invariant tests | none known | Keep adapters replaceable
+[~] | 03a | Allocate work | P0 | 02b | planner | Rank by urgency, energy, deadlines and goals, respect dependencies, buffer, travel, breaks and fixed slots | Capacity, cycles, impossible deadlines and invariant tests | none known | Keep adapters replaceable
 [ ] | 03b | Review suggestions | P1 | 02b | planner | Explain six modes, splitting, day/week preview, reflow, undo and contextual top three | Apply, reload, revert and compare | none known | Validate at trust boundaries
 
 ## 4 — Outcomes
