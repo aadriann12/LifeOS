@@ -49,10 +49,15 @@ export function useWorkspace() {
 		mode(real);
 		async function load() {
 			if (!real) {
-				const saved = await get(key);
+				let saved = await get(key);
+				if (saved === undefined) {
+					// Seed once, even when two fresh tabs race to create the workspace.
+					await update(key, (current) => current ?? { ...demo(), revision: 0 });
+					saved = await get(key);
+				}
 				if (active) {
 					revision.current = saved?.revision ?? 0;
-					show(saved ? schema.parse(saved) : demo());
+					show(schema.parse(saved));
 				}
 				return;
 			}
