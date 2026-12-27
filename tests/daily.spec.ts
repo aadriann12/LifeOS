@@ -129,7 +129,7 @@ test("stale tab cannot overwrite another tab", async ({ page, context }) => {
 	);
 });
 test("account API rejects anonymous requests", async ({ request }) => {
-	for (const method of ["GET", "PUT", "DELETE"]) {
+	for (const method of ["GET", "HEAD", "PUT", "DELETE"]) {
 		const r = await request.fetch("/api/data", { method });
 		expect(r.status()).toBe(401);
 	}
@@ -384,4 +384,22 @@ test("focus persists task association and interruption counts", async ({
 	await expect(page.locator("main")).toContainText("Interrupciones · 1");
 	await page.locator("aside").getByText("Tareas").click();
 	await expect(page.locator("main")).toContainText("Tiempo registrado · 9 min");
+});
+
+test("private page uses fresh nonces and forbids framing", async ({
+	request,
+}) => {
+	const nonces = new Set<string>();
+	for (const route of ["/access", "/access", "/about"]) {
+		const res = await request.get(route);
+		const csp = res.headers()["content-security-policy"];
+		expect(csp).toContain("frame-ancestors 'none'");
+		expect(csp).toContain("form-action 'self'");
+		expect(res.headers()["cache-control"]).toContain("no-store");
+		const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+		expect(nonce).toBeTruthy();
+		expect(await res.text()).toContain(`nonce="${nonce}"`);
+		nonces.add(String(nonce));
+	}
+	expect(nonces.size).toBe(3);
 });

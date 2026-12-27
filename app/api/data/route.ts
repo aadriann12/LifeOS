@@ -21,11 +21,12 @@ export async function GET(req: Request) {
 		)
 	)
 		return fail(401);
-	if (req.method === "GET") {
+	if (req.method === "GET" || req.method === "HEAD") {
 		const { data: active, error: sessionError } =
 			await db.rpc("has_active_session");
 		if (sessionError) return fail(500);
 		if (!active) return fail(401);
+		if (req.method === "HEAD") return new Response(null, { status: 204 });
 		const { data, error } = await db.rpc("workspace");
 		return error
 			? fail(500)
@@ -43,6 +44,8 @@ export async function GET(req: Request) {
 	let body: Record<string, unknown>;
 	try {
 		body = JSON.parse(raw);
+		if (!body || typeof body !== "object" || Array.isArray(body))
+			return fail(400);
 	} catch {
 		return fail(400);
 	}
@@ -80,3 +83,5 @@ export async function GET(req: Request) {
 export const PUT = GET;
 
 export const DELETE = GET;
+
+export const HEAD = GET;

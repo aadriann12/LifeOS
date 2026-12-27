@@ -25,7 +25,7 @@ export function useWorkspace() {
 		remember(undefined);
 		if (account) localStorage.removeItem("timer:" + account);
 	}
-	async function request(change?: Data) {
+	async function request(change?: Data, checkOnly = false) {
 		const account = owner.current;
 		const session = (await cloud?.auth.getSession())?.data.session;
 		if (
@@ -36,7 +36,7 @@ export function useWorkspace() {
 		)
 			throw Error(expired);
 		const r = await fetch("/api/data", {
-			method: change ? "PUT" : "GET",
+			method: checkOnly ? "HEAD" : change ? "PUT" : "GET",
 			cache: "no-store",
 			referrerPolicy: "no-referrer",
 			headers: {
@@ -58,6 +58,7 @@ export function useWorkspace() {
 					? "Conflicto · Recarga / Reload"
 					: "Sin sincronizar / Not synced · " + r.status,
 			);
+		if (checkOnly) return;
 		const result = await r.json();
 		if (owner.current !== account) throw Error(expired);
 		return result;
@@ -136,6 +137,34 @@ export function useWorkspace() {
 		load().catch((e) => {
 			if (active) fail(e instanceof Error ? e.message : String(e));
 		});
+		let checking = false;
+		async function checkSession() {
+			if (
+				!active ||
+				checking ||
+				!owner.current ||
+				document.hidden ||
+				!navigator.onLine
+			)
+				return;
+			checking = true;
+			try {
+				await request(undefined, true);
+			} catch (e) {
+				if (active && e instanceof Error && e.message === expired) {
+					clearPrivateWorkspace();
+					fail(expired);
+				}
+			} finally {
+				checking = false;
+			}
+		}
+		const timer = real ? window.setInterval(checkSession, 120000) : undefined;
+		if (real) {
+			document.addEventListener("visibilitychange", checkSession);
+			window.addEventListener("online", checkSession);
+			window.addEventListener("pageshow", checkSession);
+		}
 		const sub = real
 			? cloud?.auth.onAuthStateChange((event, session) => {
 					if (
@@ -149,6 +178,10 @@ export function useWorkspace() {
 			: null;
 		return () => {
 			active = false;
+			window.clearInterval(timer);
+			document.removeEventListener("visibilitychange", checkSession);
+			window.removeEventListener("online", checkSession);
+			window.removeEventListener("pageshow", checkSession);
 			sub?.data.subscription.unsubscribe();
 		};
 	}, []);

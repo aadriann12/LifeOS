@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { GeistSans } from "geist/font/sans";
 import "./styles.css";
 export const metadata = {

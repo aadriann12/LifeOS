@@ -157,3 +157,4 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 - 13c: ignore local provider state, credentials, personal backups and browser sessions. Pin workflow actions by commit and verify the Gitleaks archive before scanning history. Keep checkout credentials out of the working copy. A public source release does not authorize production use.
 
 - 01b update: email signup, login and password recovery added. Verified the hosted migration with rolled-back synthetic sessions for confirmed, unconfirmed and unrelated accounts. Local checks passed (17 Vitest, 20 Chromium). Mail delivery and the owner’s first login remain pending.
+- 01b security review: added per-response CSP nonces and visible-tab session revalidation. Checked hosted role grants and RLS on profiles and entries. See SECURITY.md for residual risks and provider requirements.
