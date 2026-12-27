@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { cloud } from "../lib/cloud";
 
@@ -13,6 +13,8 @@ type Mode = keyof typeof headings;
 export function SignIn({ recovery = false }: { recovery?: boolean }) {
 	const [mode, change] = useState<Mode>(recovery ? "reset" : "login");
 	const [busy, wait] = useState(false);
+	const [ready, setReady] = useState(false);
+	useEffect(() => setReady(true), []);
 	const [visible, reveal] = useState(false);
 	const [notice, inform] = useState("");
 	const [error, fail] = useState("");
@@ -117,7 +119,7 @@ export function SignIn({ recovery = false }: { recovery?: boolean }) {
 		<section className="authPanel" aria-label="Cuenta personal">
 			<h2>{headings[mode]}</h2>
 			<form key={mode} onSubmit={submit} method="post">
-				<fieldset disabled={busy}>
+				<fieldset disabled={!ready || busy}>
 					{!reset && (
 						<label>
 							Correo electrónico
