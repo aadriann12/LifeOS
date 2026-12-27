@@ -1161,3 +1161,21 @@ aside nav button {
 		background: white;
 	}
 }
+.timer:fullscreen {
+	background: var(--card);
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: 14px;
+	padding: 24px;
+}
+.timer:fullscreen strong {
+	font-size: clamp(54px, 12vw, 165px);
+}
+.timer .fields {
+	max-width: 620px;
+	margin: 0 auto 15px;
+}
+.timer .row {
+	flex-wrap: wrap;
+}

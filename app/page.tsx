@@ -53,6 +53,7 @@ import { useWorkspace } from "../lib/store";
 import { templates } from "../lib/templates";
 import { Editor } from "./editor";
 import { Dialog, download } from "./ui";
+import { timeTotals, overlaps } from "../lib/time";
 import { Focus } from "./focus";
 import { Onboarding } from "./onboarding";
 import { SettingsForm } from "./settings";
@@ -94,6 +95,7 @@ function Workspace({
 		[query, search] = useState(""),
 		[now, tick] = useState(Date.now),
 		[selected, selectDay] = useState(""),
+		[focusID, associate] = useState(""),
 		[energy, setEnergy] = useState(3),
 		[place, setPlace] = useState(""),
 		[available, limit] = useState(30),
@@ -248,6 +250,7 @@ function Workspace({
 			)}
 		</p>
 	);
+	const totals = timeTotals(active);
 	const linked = new Map<string, Item[]>();
 	for (const x of tasks)
 		if (x.parent) {
@@ -321,6 +324,18 @@ function Workspace({
 							]
 								.filter(Boolean)
 								.join(" · ")}
+						</small>
+					)}
+					{totals.has(i.id) && (
+						<small>
+							{t("Tiempo registrado", "Logged time")} · {totals.get(i.id)} min
+						</small>
+					)}
+					{i.kind === "session" && (
+						<small>
+							{t("Interrupciones", "Interruptions")} · {i.interruptions ?? "—"}{" "}
+							{active.some((x) => overlaps(i, x)) &&
+								t(" · Posible solapamiento", " · Possible overlap")}
 						</small>
 					)}
 					{percent !== null && (
@@ -535,7 +550,15 @@ function Workspace({
 					</button>
 				)}
 			</header>
-			<Focus today={today} t={t} storage={timerKey} record={update} />
+			<Focus
+				expanded={page === "focus"}
+				items={active}
+				zone={p.zone}
+				initial={focusID}
+				t={t}
+				storage={timerKey}
+				record={update}
+			/>
 		</article>
 	);
 	const home = (
@@ -1124,8 +1147,10 @@ function Workspace({
 												type="button"
 												className="text"
 												onClick={async () => {
-													if (await update({ ...i, state: "doing" }))
+													if (await update({ ...i, state: "doing" })) {
+														associate(i.id);
 														visit("focus");
+													}
 												}}
 											>
 												{t("Comenzar", "Start")}

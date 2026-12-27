@@ -355,3 +355,20 @@ test("autosave notes, render safe Markdown and create linked tasks", async ({
 	await page.locator("aside").getByText("Tareas").click();
 	await expect(page.locator("main")).toContainText("Call tomorrow");
 });
+test("focus persists task association and interruption counts", async ({
+	page,
+}) => {
+	await page.locator("aside").getByText("Enfoque").click();
+	const link = page.getByLabel(/^Vincular sesión/);
+	await link.selectOption({ index: 1 });
+	await page.getByText("Iniciar", { exact: true }).click();
+	await page.getByText("Interrupción", { exact: false }).click();
+	await page.clock.setFixedTime(new Date("2026-03-17T08:09:00Z"));
+	await page.reload();
+	await page.getByTitle("Registrar", { exact: true }).click();
+	await expect(page.getByTitle("Deshacer")).toBeVisible();
+	await page.locator("aside").getByText("Enfoque").click();
+	await expect(page.locator("main")).toContainText("Interrupciones · 1");
+	await page.locator("aside").getByText("Tareas").click();
+	await expect(page.locator("main")).toContainText("Tiempo registrado · 9 min");
+});

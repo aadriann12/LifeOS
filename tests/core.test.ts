@@ -316,3 +316,18 @@ test("note history retains bounded versions and drops history on conversion", ()
 	expect(note.versions?.[0].body).toBe("Content 18");
 	expect(revise(note, { ...note, kind: "task" }).versions).toBeUndefined();
 });
+import { timeTotals, overlaps } from "../lib/time";
+test("nested time totals and overnight overlap", () => {
+	const project = make("project", "Launch");
+	const work = task({ parent: project.id });
+	const a = make("session", "A", {
+		parent: work.id,
+		date,
+		time: "23:55",
+		duration: 30,
+	});
+	const b = make("session", "B", { date: shift(date, 1), time: "00:05" });
+	expect(overlaps(a, b)).toBe(true);
+	expect(overlaps(a, { ...b, time: "00:25" })).toBe(false);
+	expect(timeTotals([project, work, a, b]).get(project.id)).toBe(30);
+});

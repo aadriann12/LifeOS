@@ -32,6 +32,7 @@ export const item = z.object({
 	excluded: z.array(z.iso.date()).default([]),
 	time: time.default(""),
 	duration: z.number().int().min(1).max(1440).default(30),
+	interruptions: z.number().int().nonnegative().optional(),
 	energy: z.number().int().min(1).max(3).default(1),
 	place: z.string().max(80).default(""),
 	priority: z.number().int().min(0).max(4).default(2),
