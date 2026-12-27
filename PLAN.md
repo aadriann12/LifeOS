@@ -151,3 +151,6 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 [ ] | 06c | Shared timer ownership | P1 | 01f, 06a | app/focus.tsx | Resolve simultaneous device starts and serialize session completion | Race two tabs and retry idempotently | none known | Keep elapsed time independent of interval firing
 [ ] | 12c | Full accessibility and locale pass | P1 | 12b | app, lib/navigation.ts | Extract remaining strings, verify contrast for custom accents, WCAG keyboard paths and target sizes | Screen reader, axe and device matrix | none known | Test both public and signed-in UI
 [x] | 14c | Local verification checkpoint | P0 | 01a | tests, docs/testing.md | Check production build, clean install, record local execution evidence and package tracked sources | 17 Vitest and 19 Playwright cases plus archive integrity | none | Hosted CI, OAuth and real-user readiness remain separate gates
+
+## Public source preparation
+- 13c: ignore local provider state, credentials, personal backups and browser sessions. Pin workflow actions by commit and verify the Gitleaks archive before scanning history. Keep checkout credentials out of the working copy. A public source release does not authorize production use.
