@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import {
 	Search,
@@ -43,6 +43,7 @@ import {
 } from "../lib/model";
 import { nav, pages, type Page } from "../lib/navigation";
 import { Dashboard, LayoutEditor } from "./dashboard";
+import { revise } from "../lib/history";
 import { TaskViews } from "./task-views";
 import { Routine } from "./routine";
 import { Metrics, Heatmaps } from "./metrics";
@@ -82,7 +83,7 @@ function Workspace({
 	timerKey,
 }: ReturnType<typeof useWorkspace> & { data: Data }) {
 	const { items, prefs: p } = data;
-	const t = (a: string, b: string) => (p.en ? b : a);
+	const t = useCallback((a: string, b: string) => (p.en ? b : a), [p.en]);
 	const name = (k: Page) => t(nav[k][1], nav[k][2]);
 	const [page, go] = useState<Page>("home"),
 		[collapsed, fold] = useState(false),
@@ -153,7 +154,7 @@ function Workspace({
 		save({
 			...data,
 			items: items.some((x) => x.id === i.id)
-				? items.map((x) => (x.id === i.id ? i : x))
+				? items.map((x) => (x.id === i.id ? revise(x, i) : x))
 				: [i, ...items],
 		});
 	const organize = () => open("plan");
@@ -1015,6 +1016,19 @@ function Workspace({
 					{modal === "editor" && draft && (
 						<Editor
 							initial={draft}
+							autosave={update}
+							convert={async (i, text) => {
+								const task = make("task", text, { parent: i.id, date: today });
+								const old = items.find((x) => x.id === i.id);
+								const note = revise(old, i);
+								if (
+									await save({
+										...data,
+										items: [task, note, ...items.filter((x) => x.id !== i.id)],
+									})
+								)
+									close();
+							}}
 							items={items}
 							t={t}
 							today={today}

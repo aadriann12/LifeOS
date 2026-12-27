@@ -11,7 +11,7 @@ import {
 	type Mapping,
 	type Batch,
 } from "../lib/transfer";
-import { type Data, type Item } from "../lib/model";
+import type { Data, Item } from "../lib/model";
 import { nav, type Translate } from "../lib/navigation";
 import { download } from "./ui";
 const kinds = ["task", "event", "note", "money", "session"] as const;

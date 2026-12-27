@@ -333,3 +333,25 @@ test("preview mapped CSV, skip duplicates and import a Markdown note", async ({
 	await page.locator("aside").getByText("Notas").click();
 	await expect(page.locator("main")).toContainText("Field notes");
 });
+test("autosave notes, render safe Markdown and create linked tasks", async ({
+	page,
+}) => {
+	await page.locator("aside").getByText("Notas").click();
+	await page.getByText("Lista de lectura", { exact: false }).first().click();
+	const note = page.locator("dialog textarea");
+	await note.fill(
+		"## Agenda\n\n- [ ] Call\n\n![image](https://example.invalid/x)\n\n<script>alert(1)</script>",
+	);
+	await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+	await expect(page.locator("dialog")).toContainText("Historial");
+	await page.getByText("Vista previa", { exact: true }).click();
+	await expect(page.locator(".paper h2").last()).toHaveText("Agenda");
+	await expect(page.locator(".paper img,.paper script")).toHaveCount(0);
+	await page.locator(".tools").getByText("Editar").click();
+	await note.fill("Call tomorrow");
+	await note.selectText();
+	await page.getByText("Crear tarea con la selección").click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.locator("aside").getByText("Tareas").click();
+	await expect(page.locator("main")).toContainText("Call tomorrow");
+});

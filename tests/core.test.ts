@@ -307,3 +307,12 @@ test("ICS handles local midnight, escaped content, exclusions and all-day dates"
 	expect(parsed.items[1]).toMatchObject({ date, time: "" });
 	expect(importICS(wire, "UTC").items[0].time).toBe("22:45");
 });
+import { revise } from "../lib/history";
+test("note history retains bounded versions and drops history on conversion", () => {
+	let note = make("note", "Memo");
+	for (let j = 0; j < 20; j++)
+		note = revise(note, { ...note, body: "Content " + j }, j);
+	expect(note.versions).toHaveLength(12);
+	expect(note.versions?.[0].body).toBe("Content 18");
+	expect(revise(note, { ...note, kind: "task" }).versions).toBeUndefined();
+});

@@ -13,9 +13,9 @@ A personal organizer with deterministic day planning. **Development preview.** T
 
 ## Current scope
 - Guided setup, responsive dashboard, light/dark/automatic/high contrast preferences and module visibility.
-- Task list, inbox, board, repeat rules, links, dependency checks, trash, undo, six calendar views, scoped recurring event edits and plan preview.
-- Basic goal and project tracking, daily habit checks and heatmaps, routine step timer, timestamp-based focus, manually saved notes, session totals and 25 optional templates.
-- Simple records for study, exercise, journal, areas and money in integer cents. Versioned JSON backup and replacement, single-record Markdown export.
+- Task list, saved filters, editable table, bulk actions, timeline, matrix, inbox, board, repeat rules, links, dependency checks, trash, undo, six calendar views, scoped recurring event edits and plan preview.
+- Basic goal and project tracking, daily habit checks and heatmaps, routine step timer, timestamp-based focus, Markdown notes with preview and history, session totals and 25 optional templates.
+- Simple records for study, exercise, journal, areas and money in integer cents. Versioned JSON backup and replacement, CSV, ICS and Markdown exchange.
 - Install manifest, cached demo and private offline fallback. Private offline editing and background synchronization remain outstanding.
 
 ## Architecture and account setup

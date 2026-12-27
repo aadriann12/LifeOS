@@ -1117,3 +1117,47 @@ aside nav button {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.tools {
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.paper {
+	overflow-wrap: anywhere;
+	line-height: 1.55;
+	max-width: 100%;
+	overflow: auto;
+}
+.paper pre {
+	white-space: pre-wrap;
+	background: var(--bg);
+	padding: 10px;
+}
+.paper table {
+	border-collapse: collapse;
+}
+.paper td,
+.paper th {
+	border: 1px solid var(--line);
+	padding: 6px;
+}
+@media print {
+	body:has(.paper) .shell > :not(dialog),
+	dialog:has(.paper) header,
+	dialog:has(.paper) form > :not(.paper) {
+		display: none;
+	}
+	dialog:has(.paper),
+	dialog:has(.paper) .paper {
+		display: block;
+		position: static;
+		overflow: visible;
+		max-height: none;
+		width: 100%;
+		border: 0;
+		color: black;
+		background: white;
+	}
+	dialog:has(.paper)::backdrop {
+		background: white;
+	}
+}

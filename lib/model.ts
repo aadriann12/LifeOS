@@ -47,6 +47,20 @@ export const item = z.object({
 	repeat: z
 		.enum(["none", "daily", "weekly", "monthly", "last"])
 		.default("none"),
+	versions: z
+		.array(
+			z.object({
+				title: z.string().max(240),
+				body: z.string().max(50000),
+				date: day,
+				time,
+				state: z.string(),
+				value: z.number().int(),
+				at: z.number().int(),
+			}),
+		)
+		.max(12)
+		.optional(),
 	created: z.number().default(Date.now),
 });
 export type Item = z.infer<typeof item>;

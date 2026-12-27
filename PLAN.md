@@ -48,7 +48,7 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
 [~] | 05a | Track habits | P1 | 02b | habits | Quantities, frequencies, history, rest, streaks and heatmap | Retroactive edits and vacation exclusions | none known | Keep adapters replaceable
-[ ] | 05b | Run routines | P1 | 02b | routines | Ordered optional steps, timer, pause, skip and linked logs | Replay without double counting | none known | Validate at trust boundaries
+[~] | 05b | Run routines | P1 | 02b | routines | Ordered optional steps, timer, pause, skip and linked logs | Replay without double counting | none known | Validate at trust boundaries
 
 ## 6 — Focus
 
@@ -132,5 +132,6 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 - 12a: public demo reload, offline task save and account fallback verified in Chromium. Private caching and replay remain deliberately disabled. Backups have an explicit scope check to prevent accidental demo/account mixing.
 - 02b: table edits, saved views, bulk changes, timeline and matrix added. Chromium exercised table save, bulk deletion, undo and saved view creation. Task history, advanced states and large dataset performance remain open.
 - 02a and 12b: eight widget choices, named layouts with position/width controls and three configurable bottom shortcuts tested across reload. Demo onboarding works. Additional availability fields and complete internationalization remain.
-- 11a: mapped CSV, Markdown notes and ICS calendar exchange implemented. Unit checks cover malformed dates, formula escaping, duplicate detection, midnight and recurring events. Advanced recurrence, PDF and merge workflows remain.
+- 11a: mapped CSV, Markdown notes and ICS calendar exchange implemented. Unit checks cover malformed dates, formula escaping, duplicate detection, midnight and recurring events. Advanced recurrence, general PDF and merge workflows remain.
 - 01b: migration 003 adds active Google session checks for RLS reads, writes and erasure. PGlite confirms revoked and non-Google denials. Verify hosted schema and JWT behavior with disposable test users before release.
+- 07a: Markdown preview, existing-note autosave, limited content versions, backlinks, task conversion and printing implemented. Folder hierarchy, attachment storage and rich-text round trips remain.

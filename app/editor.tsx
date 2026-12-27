@@ -1,28 +1,63 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { kinds, type Item } from "../lib/model";
 import { parse } from "../lib/capture";
 import { nav, type Translate } from "../lib/navigation";
 import { Trash2, Copy, ArrowRight, Download } from "lucide-react";
 import { download } from "./ui";
+import dynamic from "next/dynamic";
+const Note = dynamic(() => import("./note"), { loading: () => <progress /> });
 export function Editor({
 	initial,
 	items,
 	t,
 	today,
 	apply,
+	autosave,
+	convert,
 	submit,
 }: {
 	initial: Item;
 	items: Item[];
 	t: Translate;
 	today: string;
+	autosave: (i: Item) => Promise<boolean>;
+	convert: (i: Item, text: string) => void;
 	apply: (i: Item) => void;
 	submit: (i: Item) => void;
 }) {
 	const [i, set] = useState(initial),
 		[raw, type] = useState(initial.title),
 		[preview, interpret] = useState(false);
-	const editing = items.some((x) => x.id === initial.id);
+	const stored = items.find((x) => x.id === initial.id);
+	const editing = !!stored;
+	const related = items.filter((x) => x.parent === i.id && x.state !== "trash");
+	const saveRef = useRef(autosave);
+	const [status, notify] = useState("");
+	useEffect(() => {
+		saveRef.current = autosave;
+	}, [autosave]);
+	useEffect(() => {
+		if (
+			i.kind !== "note" ||
+			!i.title.trim() ||
+			i.state === "trash" ||
+			!stored ||
+			stored.kind !== "note" ||
+			(stored.title === i.title && stored.body === i.body)
+		)
+			return;
+		let active = true;
+		notify(t("Cambios pendientes", "Pending changes"));
+		const handle = setTimeout(async () => {
+			const ok = await saveRef.current(i);
+			if (active)
+				notify(ok ? t("Guardado", "Saved") : t("Sin guardar", "Unsaved"));
+		}, 1300);
+		return () => {
+			active = false;
+			clearTimeout(handle);
+		};
+	}, [i, stored, t]);
 	const patch = (props: Partial<Item>) => set({ ...i, ...props });
 	const task = i.kind === "task",
 		money = i.kind === "money",
@@ -250,16 +285,69 @@ export function Editor({
 					</label>
 				))}
 			</div>
-			<label>
-				{i.kind === "routine"
-					? t("Un paso por línea", "One step per line")
-					: t("Descripción", "Description")}
-				<textarea
-					rows={i.kind === "note" ? 9 : 3}
-					value={i.body}
-					onChange={(e) => patch({ body: e.target.value })}
-				/>
-			</label>
+			{i.kind === "note" ? (
+				<>
+					<Note
+						i={i}
+						t={t}
+						patch={patch}
+						convert={(text) => convert(i, text)}
+					/>
+					<small role="status">{status}</small>
+				</>
+			) : (
+				<label>
+					{i.kind === "routine"
+						? t("Un paso por línea", "One step per line")
+						: t("Descripción", "Description")}
+					<textarea
+						rows={3}
+						value={i.body}
+						onChange={(e) => patch({ body: e.target.value })}
+					/>
+				</label>
+			)}
+			{!!related.length && (
+				<details>
+					<summary>
+						{t("Referencias", "References")} · {related.length}
+					</summary>
+					{related.map((x) => (
+						<p key={x.id}>{x.title}</p>
+					))}
+				</details>
+			)}
+			{!!stored?.versions?.length && (
+				<details>
+					<summary>
+						{t("Historial", "History")} · {stored.versions.length}
+					</summary>
+					{stored.versions.map((v) => (
+						<div key={v.at}>
+							<p>
+								{new Date(v.at).toLocaleString()} · {v.title}
+							</p>
+							<small>{v.body.slice(0, 120)}</small>
+							<button
+								type="button"
+								className="text"
+								onClick={() => {
+									patch({
+										title: v.title,
+										body: v.body,
+										date: v.date,
+										time: v.time,
+										value: v.value,
+									});
+									type(v.title);
+								}}
+							>
+								{t("Recuperar contenido", "Recover content")}
+							</button>
+						</div>
+					))}
+				</details>
+			)}
 			{i.kind === "template" && i.body.trim() && (
 				<button type="button" className="outline" onClick={() => apply(i)}>
 					{t("Crear una tarea por línea", "Create a task per line")}
