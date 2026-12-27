@@ -24,60 +24,60 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 02a | Personal setup and home | P0 | 01a | dashboard | Optional five steps, switch modules, layout presets and simple view | Empty profile, skip, reload, keyboard | none known | Keep adapters replaceable
-[ ] | 02b | Task lifecycle and inbox | P0 | 01a | tasks | Create, classify, duplicate, defer, restore, bulk edit, save filters and history | CRUD, undo and reload | none known | Validate at trust boundaries
+[~] | 02a | Personal setup and home | P0 | 01a | dashboard | Optional five steps, switch modules, layout presets and simple view | Empty profile, skip, reload, keyboard | none known | Keep adapters replaceable
+[~] | 02b | Task lifecycle and inbox | P0 | 01a | tasks | Create, classify, duplicate, defer, restore, bulk edit, save filters and history | CRUD, undo and reload | none known | Validate at trust boundaries
 [~] | 02c | Spanish capture | P0 | 01a | capture | Preview dates, durations, tags, priorities, projects and repeat rules | Six reference sentences and ambiguous dates | none known | Never seed private accounts
-[ ] | 02d | Calendar | P0 | 01a | calendar | Day, week, month, year and agenda with editable series and exceptions | DST, overnight, leap year and conflicts | none known | Preserve date-only values
+[~] | 02d | Calendar | P0 | 01a | calendar | Day, week, month, year and agenda with editable series and exceptions | DST, overnight, leap year and conflicts | none known | Preserve date-only values
 
 ## 3 — Scheduling
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
 [~] | 03a | Allocate work | P0 | 02b | planner | Rank by urgency, energy, deadlines and goals, respect dependencies, buffer, travel, breaks and fixed slots | Capacity, cycles, impossible deadlines and invariant tests | none known | Keep adapters replaceable
-[ ] | 03b | Review suggestions | P1 | 02b | planner | Explain six modes, splitting, day/week preview, reflow, undo and contextual top three | Apply, reload, revert and compare | none known | Validate at trust boundaries
+[~] | 03b | Review suggestions | P1 | 02b | planner | Explain six modes, splitting, day/week preview, reflow, undo and contextual top three | Apply, reload, revert and compare | none known | Validate at trust boundaries
 
 ## 4 — Outcomes
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 04a | Goals, milestones and areas | P1 | 02b | goals | Manual and measured progress, pace, projection and next steps | Missing baseline, pausing and completion | none known | Keep adapters replaceable
-[ ] | 04b | Projects and dependencies | P1 | 02b | projects | Sections, linked subtasks, Kanban, table, timeline, matrix and templates | Cycle rejection, keyboard alternatives and archive | none known | Validate at trust boundaries
+[~] | 04a | Goals, milestones and areas | P1 | 02b | goals | Manual and measured progress, pace, projection and next steps | Missing baseline, pausing and completion | none known | Keep adapters replaceable
+[~] | 04b | Projects and dependencies | P1 | 02b | projects | Sections, linked subtasks, Kanban, table, timeline, matrix and templates | Cycle rejection, keyboard alternatives and archive | none known | Validate at trust boundaries
 
 ## 5 — Habits
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 05a | Track habits | P1 | 02b | habits | Quantities, frequencies, history, rest, streaks and heatmap | Retroactive edits and vacation exclusions | none known | Keep adapters replaceable
+[~] | 05a | Track habits | P1 | 02b | habits | Quantities, frequencies, history, rest, streaks and heatmap | Retroactive edits and vacation exclusions | none known | Keep adapters replaceable
 [ ] | 05b | Run routines | P1 | 02b | routines | Ordered optional steps, timer, pause, skip and linked logs | Replay without double counting | none known | Validate at trust boundaries
 
 ## 6 — Focus
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 06a | Time sessions | P1 | 02b | focus | Persistent Pomodoro, countdown, stopwatch, breaks and interruptions | Reload, background and drift | none known | Keep adapters replaceable
-[ ] | 06b | Time ledger | P1 | 02b | time | Manual corrections, associations and estimated versus actual | Overlap, midnight and grouping | none known | Validate at trust boundaries
+[~] | 06a | Time sessions | P1 | 02b | focus | Persistent Pomodoro, countdown, stopwatch, breaks and interruptions | Reload, background and drift | none known | Keep adapters replaceable
+[~] | 06b | Time ledger | P1 | 02b | time | Manual corrections, associations and estimated versus actual | Overlap, midnight and grouping | none known | Validate at trust boundaries
 
 ## 7 — Knowledge
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 07a | Notes and references | P1 | 02b | notes | Markdown, rich text, links, folders, versions, autosave and conversion | Unsafe markup, restore and backlink tests | none known | Keep adapters replaceable
-[ ] | 07b | Command palette | P1 | 02b | search | Search permitted content and invoke shortcuts | Keyboard and revoked access | none known | Validate at trust boundaries
+[~] | 07a | Notes and references | P1 | 02b | notes | Markdown, rich text, links, folders, versions, autosave and conversion | Unsafe markup, restore and backlink tests | none known | Keep adapters replaceable
+[~] | 07b | Command palette | P1 | 02b | search | Search permitted content and invoke shortcuts | Keyboard and revoked access | none known | Validate at trust boundaries
 
 ## 8 — Insights
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
 [ ] | 08a | Review flows | P1 | 02b | reviews | Morning and evening prompts plus weekly, monthly and yearly summaries | Empty periods, exclusions and export | none known | Keep adapters replaceable
-[ ] | 08b | Metrics | P1 | 02b | stats | Filter by period and entity, document formulas and drill down | Compare totals to raw fixtures | none known | Validate at trust boundaries
+[~] | 08b | Metrics | P1 | 02b | stats | Filter by period and entity, document formulas and drill down | Compare totals to raw fixtures | none known | Validate at trust boundaries
 
 ## 9 — Extensions
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 09a | Study and movement | P2 | 02b | study | Exam planning, grades, spaced review and exercise records | Weighted totals, review intervals and units | none known | Keep adapters replaceable
-[ ] | 09b | Finance and journal | P2 | 02b | finance | Exact balances, budgets, payments and private reflections | Currency precision and privacy | none known | Validate at trust boundaries
-[ ] | 09c | Opt-in milestones and templates | P3 | 02b | templates | Reward accumulated progress, edit and export 25+ presets | No rest penalty and round trip | none known | Never seed private accounts
+[~] | 09a | Study and movement | P2 | 02b | study | Exam planning, grades, spaced review and exercise records | Weighted totals, review intervals and units | none known | Keep adapters replaceable
+[~] | 09b | Finance and journal | P2 | 02b | finance | Exact balances, budgets, payments and private reflections | Currency precision and privacy | none known | Validate at trust boundaries
+[~] | 09c | Opt-in milestones and templates | P3 | 02b | templates | Reward accumulated progress, edit and export 25+ presets | No rest penalty and round trip | none known | Never seed private accounts
 
 ## 10 — Background work
 
@@ -90,7 +90,7 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 11a | Portable data | P1 | 02b | transfer | Map and validate CSV, Markdown, ICS and versioned JSON, PDF export | Round trip links, duplicates, malformed input | none known | Keep adapters replaceable
+[~] | 11a | Portable data | P1 | 02b | transfer | Map and validate CSV, Markdown, ICS and versioned JSON, PDF export | Round trip links, duplicates, malformed input | none known | Keep adapters replaceable
 [ ] | 11b | Project sharing | P2 | 02b | sharing | Invite owners, editors and readers within project scope | Revoke, delete and reader write denial | none known | Validate at trust boundaries
 [ ] | 11c | Calendar connector | P2 | 02b | integrations | Separate read consent and idempotent sync | Revocation and duplicate imports | live credentials | Never seed private accounts
 [ ] | 11d | Assistant adapters | P3 | 02b | assistant | Explicit field consent, budget, usage and preview | Reject injected instructions and private fields | none known | Preserve date-only values
@@ -99,14 +99,14 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 12a | Install and reconnect | P1 | 02b | public | Manifest, icons, offline shell, scoped IndexedDB queue and conflict choices | Disconnect, reconnect, sign out and concurrent updates | none known | Keep adapters replaceable
-[ ] | 12b | Preferences and inclusion | P1 | 02b | app | Spanish/English, contrast, density, motion, shortcuts and configurable mobile nav | WCAG AA audit across themes and eight widths | none known | Validate at trust boundaries
+[~] | 12a | Install and reconnect | P1 | 02b | public | Manifest, icons, offline shell, scoped IndexedDB queue and conflict choices | Disconnect, reconnect, sign out and concurrent updates | none known | Keep adapters replaceable
+[~] | 12b | Preferences and inclusion | P1 | 02b | app | Spanish/English, contrast, density, motion, shortcuts and configurable mobile nav | WCAG AA audit across themes and eight widths | none known | Validate at trust boundaries
 
 ## 13 — Public release
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 13a | Public site and sandbox | P1 | 02b | app | Real screenshots, FAQ, legal, contact, configurable links and isolated sample | Check demo never writes to cloud | none known | Keep adapters replaceable
+[~] | 13a | Public site and sandbox | P1 | 02b | app | Real screenshots, FAQ, legal, contact, configurable links and isolated sample | Check demo never writes to cloud | none known | Keep adapters replaceable
 [ ] | 13b | Administration | P2 | 02b | admin | Restricted aggregate metrics, jobs, flags, suspension and audit | Deny ordinary users and exclude content | none known | Validate at trust boundaries
 [ ] | 13c | Repository readiness | P0 | 02b | docs | Bilingual setup, diagrams, support policies, issue forms and security CI | Clean checkout and secret review | none known | Never seed private accounts
 

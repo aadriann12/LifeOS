@@ -1,0 +1,41 @@
+import {useState} from 'react'
+import {kinds,type Item} from '../lib/model'
+import {parse} from '../lib/capture'
+import {nav,type Translate} from '../lib/navigation'
+import {Trash2,Copy,ArrowRight,Download} from 'lucide-react'
+import {download} from './ui'
+export function Editor({initial,items,t,today,submit}:{initial:Item,items:Item[],t:Translate,today:string,submit:(i:Item)=>void}){
+const [i,set]=useState(initial),[raw,type]=useState(initial.title)
+const editing=items.some(x=>x.id===initial.id)
+const patch=(props:Partial<Item>)=>set({...i,...props})
+const task=i.kind==='task',money=i.kind==='money',goal=i.kind==='goal'
+const timed=['task','event','habit','routine','workout','study','session'].includes(i.kind)
+const field=(key:'date'|'due'|'time'|'label'|'duration'|'value'|'target',label:string,kind='text')=><label>{label}<input type={kind} min={kind==='number'&&!money?key==='value'?0:1:undefined} max={key==='duration'?1440:undefined} required={kind==='number'||i.kind==='event'&&key==='date'} value={i[key]|| (key==='value'?0:'')} onChange={e=>patch({[key]:kind==='number'?Number(e.target.value):e.target.value})}/></label>
+return <form onSubmit={e=>{e.preventDefault();submit({...i,state:initial.kind==='idea'&&i.kind!=='idea'?'open':i.state})}}>
+<select aria-label={t('Tipo','Type')} value={i.kind} onChange={e=>patch({kind:e.target.value as Item['kind']})}>{kinds.map(k=><option key={k} value={k}>{t(nav[k][1],nav[k][2])}</option>)}</select>
+<label>{t('Título','Title')}<input required maxLength={240} placeholder={t('Ej. Leer mañana a las 18:00','Read tomorrow 18:00')} value={raw} onChange={e=>{const s=e.target.value;type(s);if(!editing&&task)set({...initial,kind:i.kind,...parse(s,today)});else patch({title:s})}}/></label>
+{!editing&&task&&raw&&<small>↳ {i.title} · {i.date} {i.time} · {i.duration} min</small>}
+<div className="fields">
+{!['note','idea','area','template'].includes(i.kind)&&field('date',t('Fecha','Date'),'date')}
+{timed&&field('time',t('Hora','Time'),'time')}
+{timed&&field('duration',t('Minutos','Minutes'),'number')}
+{(task||goal||i.kind==='project')&&field('due',t('Fecha límite','Due date'),'date')}
+{task&&<label>{t('Prioridad','Priority')}<select value={i.priority} onChange={e=>patch({priority:+e.target.value})}>{[t('Ninguna','None'),t('Baja','Low'),t('Media','Medium'),t('Alta','High'),t('Urgente','Urgent')].map((s,j)=><option value={j} key={s}>{s}</option>)}</select></label>}
+{timed&&<label>{t('Repetir','Repeat')}<select value={i.repeat} onChange={e=>patch({repeat:e.target.value as Item['repeat']})}>{['none','daily','weekly','monthly','last'].map((k,j)=><option value={k} key={k}>{t(['Nunca','Cada día','Semanal','Mensual','Fin de mes'][j],k)}</option>)}</select></label>}
+{field('label',t('Categoría','Category'))}
+{goal&&field('target',t('Meta','Target'),'number')}
+{(money||goal)&&field('value',money?t('Céntimos (+/−)','Cents (+/−)'):t('Actual','Current'),'number')}
+<label>{t('Estado','Status')}<select value={i.state} onChange={e=>patch({state:e.target.value as Item['state']})}>{['open','doing','done','paused','inbox','trash'].map((s,j)=><option key={s} value={s}>{t(['Pendiente','En progreso','Completada','Pausada','Bandeja','Papelera'][j],s)}</option>)}</select></label>
+{(['parent',...(task?['depends']:[])] as ('parent'|'depends')[]).map(key=><label key={key}>{key==='parent'?t('Vincular a','Link to'):t('Depende de','Depends on')}<select value={i[key]} onChange={e=>patch({[key]:e.target.value})}><option value="">—</option>{items.filter(x=>x.id!==i.id&&x.state!=='trash'&&(key==='parent'||x.kind==='task')).map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>)}
+</div>
+<label>{i.kind==='routine'?t('Un paso por línea','One step per line'):t('Descripción','Description')}<textarea rows={i.kind==='note'?9:3} value={i.body} onChange={e=>patch({body:e.target.value})}/></label>
+<div className="row">{editing&&<>
+<button type="button" title={t('Papelera','Trash')} onClick={()=>submit({...i,state:i.state==='trash'?'open':'trash'})}><Trash2/></button>
+<button type="button" title={t('Duplicar','Duplicate')} onClick={()=>submit({...i,id:crypto.randomUUID(),created:Date.now()})}><Copy/></button>
+{task&&<button type="button" title={t('Mañana','Tomorrow')} onClick={()=>submit({...i,date:shiftTomorrow(today)})}><ArrowRight/></button>}
+<button type="button" title="Export" onClick={()=>download('# '+i.title+'\n\n'+i.body,'lifeos.md')}><Download/></button></>}
+<button type="submit" className="primary push" disabled={!i.title.trim()}>{t('Guardar','Save')}</button></div>
+</form>
+}
+import {shift} from '../lib/model'
+function shiftTomorrow(d:string){return shift(d,1)}
