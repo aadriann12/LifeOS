@@ -290,14 +290,46 @@ test("dashboard layouts persist independently", async ({ page }) => {
 	await page.getByText("Guardar", { exact: true }).click();
 	await expect(page.locator("main")).toContainText("Beber agua");
 });
-test('mobile shortcut survives reload',async({page})=>{
- await page.setViewportSize({width:375,height:815})
- await page.locator('.avatar').click()
- await page.getByText('Accesos del móvil').click()
- await page.getByLabel(/^Acceso 2/).selectOption('note')
- await page.getByText('Guardar',{exact:true}).click()
- await expect(page.locator('dialog')).toHaveCount(0)
- await page.reload()
- await page.locator('.mobilebar').getByText('Notas').click()
- await expect(page.locator('main h1')).toHaveText('Notas')
-})
+test("mobile shortcut survives reload", async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 815 });
+	await page.locator(".avatar").click();
+	await page.getByText("Accesos del móvil").click();
+	await page.getByLabel(/^Acceso 2/).selectOption("note");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.reload();
+	await page.locator(".mobilebar").getByText("Notas").click();
+	await expect(page.locator("main h1")).toHaveText("Notas");
+});
+test("preview mapped CSV, skip duplicates and import a Markdown note", async ({
+	page,
+}) => {
+	await page.locator(".avatar").click();
+	await page.getByText("Importar y exportar").click();
+	const file = page.locator("dialog input[type=file]");
+	await file.setInputFiles({
+		name: "tasks.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(
+			"Activity,date\nRead,2026-03-17\nRead,2026-03-17\nInvalid,2026-13-31",
+		),
+	});
+	await page.getByLabel(/^Título/).selectOption("0");
+	await expect(page.locator("dialog")).toContainText("1 duplicados omitidos");
+	await page.getByText("Importar registros válidos").click();
+	await expect(page.locator("dialog")).toContainText(
+		"Registros importados · 1",
+	);
+	await file.setInputFiles({
+		name: "note.md",
+		mimeType: "text/markdown",
+		buffer: Buffer.from("# Field notes\n\nExample"),
+	});
+	await page.getByText("Importar registros válidos").click();
+	await expect(page.locator("dialog")).toContainText(
+		"Registros importados · 1",
+	);
+	await page.keyboard.press("Escape");
+	await page.locator("aside").getByText("Notas").click();
+	await expect(page.locator("main")).toContainText("Field notes");
+});

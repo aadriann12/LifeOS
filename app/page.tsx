@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
 	Search,
 	Plus,
@@ -55,6 +56,9 @@ import { Focus } from "./focus";
 import { Onboarding } from "./onboarding";
 import { SettingsForm } from "./settings";
 
+const Transfer = dynamic(() => import("./transfer"), {
+	loading: () => <progress />,
+});
 export default function App() {
 	const store = useWorkspace();
 	if (!store.data)
@@ -663,29 +667,31 @@ function Workspace({
 					.slice(0, 3)
 			: [];
 	const title =
-		modal === "layout"
-			? t("Personalizar panel", "Customize dashboard")
-			: modal === "routine"
-				? name("routine")
-				: modal === "scope"
-					? t("Editar evento", "Edit event")
-					: modal === "editor"
-						? draft?.title
-							? t("Editar", "Edit")
-							: t("Crear", "Create")
-						: modal === "plan"
-							? action
-							: modal === "search"
-								? t("Buscar", "Search")
-								: modal === "now"
-									? t("¿Qué hago ahora?", "What now?")
-									: modal === "alerts"
-										? t("Próximos vencimientos", "Upcoming deadlines")
-										: modal === "import"
-											? t("Restaurar copia", "Restore backup")
-											: modal === "menu"
-												? "LifeOS"
-												: name("settings");
+		modal === "files"
+			? t("Importar y exportar", "Import and export")
+			: modal === "layout"
+				? t("Personalizar panel", "Customize dashboard")
+				: modal === "routine"
+					? name("routine")
+					: modal === "scope"
+						? t("Editar evento", "Edit event")
+						: modal === "editor"
+							? draft?.title
+								? t("Editar", "Edit")
+								: t("Crear", "Create")
+							: modal === "plan"
+								? action
+								: modal === "search"
+									? t("Buscar", "Search")
+									: modal === "now"
+										? t("¿Qué hago ahora?", "What now?")
+										: modal === "alerts"
+											? t("Próximos vencimientos", "Upcoming deadlines")
+											: modal === "import"
+												? t("Restaurar copia", "Restore backup")
+												: modal === "menu"
+													? "LifeOS"
+													: name("settings");
 	const list =
 		page === "today"
 			? daily
@@ -1209,6 +1215,13 @@ function Workspace({
 							>
 								{t("Exportar copia", "Export backup")}
 							</button>
+							<button
+								type="button"
+								className="text"
+								onClick={() => open("files")}
+							>
+								{t("Importar y exportar", "Import and export")}
+							</button>
 							<label>
 								{t("Restaurar JSON", "Restore JSON")}
 								<input
@@ -1242,6 +1255,7 @@ function Workspace({
 							)}
 						</>
 					)}
+					{modal === "files" && <Transfer data={data} t={t} submit={save} />}
 					{modal === "import" && incoming && (
 						<>
 							<p>

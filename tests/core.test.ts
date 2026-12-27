@@ -242,3 +242,54 @@ test("habit streak counts scheduled dates only, daily totals separate estimates"
 	expect(stats.logged).toHaveLength(0);
 	expect(stats.habits).toHaveLength(1);
 });
+import {
+	csvTable,
+	csvItems,
+	deduplicate,
+	exportCSV,
+	importICS,
+	exportICS,
+	markdown,
+} from "../lib/transfer";
+test("CSV mapping rejects invalid dates, quotes formulas and detects duplicate rows", () => {
+	const table = csvTable(
+		"Name,date\nRead,2026-03-17\nRead,2026-03-17\nOther,2026-02-31",
+	);
+	const results = deduplicate(
+		[],
+		csvItems(table.rows, { ...table.mapping, title: 0 }, "task"),
+	);
+	expect(results.errors).toEqual([4]);
+	expect(results.items).toHaveLength(1);
+	expect(results.duplicates).toBe(1);
+	expect(exportCSV([task({ title: "=2+2" })])).toContain("'=2+2");
+	expect(markdown("# My note\n\nHello", "note.md")).toMatchObject({
+		title: "My note",
+		body: "Hello",
+	});
+});
+test("ICS handles local midnight, escaped content, exclusions and all-day dates", () => {
+	const a = make("event", "Evening, reading", {
+		date,
+		time: "23:45",
+		duration: 40,
+		body: "two\nlines",
+		repeat: "weekly",
+		excluded: ["2026-03-24"],
+	});
+	const b = make("event", "Break", { date });
+	const wire = exportICS([a, b], "Europe/Madrid");
+	const parsed = importICS(wire, "Europe/Madrid");
+	expect(parsed.errors).toEqual([]);
+	expect(parsed.items[0]).toMatchObject({
+		date,
+		time: "23:45",
+		duration: 40,
+		body: a.body,
+		title: a.title,
+		repeat: a.repeat,
+		excluded: a.excluded,
+	});
+	expect(parsed.items[1]).toMatchObject({ date, time: "" });
+	expect(importICS(wire, "UTC").items[0].time).toBe("22:45");
+});
