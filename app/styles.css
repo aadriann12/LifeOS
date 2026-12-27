@@ -721,6 +721,15 @@ h3 {
 	height: 100dvh;
 	font-size: 24px;
 	font-weight: 650;
+	padding: 20px;
+	text-align: center;
+}
+.loading p {
+	max-width: 24em;
+	margin: 0;
+}
+.loading a {
+	font-size: 16px;
 }
 .compact .entry {
 	min-height: 44px;

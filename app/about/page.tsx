@@ -3,6 +3,22 @@ import { cloud } from "../../lib/cloud";
 import { useState } from "react";
 export default function About() {
 	const [error, setError] = useState("");
+	const [signingIn, setSigningIn] = useState(false);
+	async function signIn() {
+		if (!cloud) return;
+		setError("");
+		setSigningIn(true);
+		try {
+			const { error } = await cloud.auth.signInWithOAuth({
+				provider: "google",
+				options: { redirectTo: location.origin + "/access" },
+			});
+			if (error) throw error;
+		} catch {
+			setError("No se pudo conectar con Google. Vuelve a intentarlo.");
+			setSigningIn(false);
+		}
+	}
 	return (
 		<main className="about">
 			<a className="brand" href="/">
@@ -22,16 +38,10 @@ export default function About() {
 					<button
 						type="button"
 						className="outline"
-						onClick={async () => {
-							if (!cloud) return;
-							const { error } = await cloud.auth.signInWithOAuth({
-								provider: "google",
-								options: { redirectTo: location.origin + "/access" },
-							});
-							if (error) setError(error.message);
-						}}
+						disabled={signingIn}
+						onClick={signIn}
 					>
-						Continuar con Google
+						{signingIn ? "Conectando…" : "Continuar con Google"}
 					</button>
 				) : (
 					<span>Acceso con Google sin configurar</span>

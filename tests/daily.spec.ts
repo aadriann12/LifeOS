@@ -134,6 +134,19 @@ test("account API rejects anonymous requests", async ({ request }) => {
 		expect(r.status()).toBe(401);
 	}
 });
+test("private access never opens the demo for a signed-out visitor", async ({
+	page,
+}) => {
+	await page.goto("/access");
+	const signIn = page.getByRole("heading", {
+		name: "Tu día, en un solo lugar.",
+	});
+	const notConfigured = page
+		.getByRole("alert")
+		.filter({ hasText: "Configura Supabase" });
+	await expect(signIn.or(notConfigured)).toBeVisible();
+	await expect(page.locator(".hero")).toHaveCount(0);
+});
 test("backup rejection and recovery", async ({ page }) => {
 	await page.locator("aside").getByText("Configuración").click();
 	const file = page.locator("input[type=file]");

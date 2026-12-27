@@ -28,6 +28,7 @@ import { TZDate } from "@date-fns/tz";
 import { splitSeries, type Scope } from "../lib/series";
 import { Calendar } from "./calendar";
 import { Account } from "./account";
+import { cloud } from "../lib/cloud";
 import {
 	make,
 	localDay,
@@ -67,8 +68,14 @@ export default function App() {
 		return (
 			<main className="loading">
 				<img src="/icon.svg" width="48" alt="LifeOS" />
-				{store.error || "LifeOS"}
-				{store.error && <a href="/about">Volver / Back</a>}
+				{store.error ? (
+					<>
+						<p role="alert">{store.error}</p>
+						<a href="/about">Volver al acceso / Back to sign in</a>
+					</>
+				) : (
+					"LifeOS"
+				)}
 			</main>
 		);
 	return <Workspace {...store} data={store.data} />;
@@ -806,7 +813,7 @@ function Workspace({
 					<div className="push row">
 						{!privateMode && (
 							<a href="/about" className="demoLabel">
-								Demo
+								{cloud ? t("Iniciar sesión", "Sign in") : "Demo"}
 							</a>
 						)}
 						{!online && <small>Offline</small>}

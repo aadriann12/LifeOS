@@ -1,4 +1,18 @@
-# Private staging
+# Vercel and Supabase deployment
+
+## Enable a private workspace
+
+The public Vercel build runs the browser-local demo with no credentials. Enabling cloud accounts requires a Supabase project reserved for LifeOS and a Google OAuth web client. Use one canonical Vercel URL so the browser can complete the PKCE exchange on the same origin that started it.
+
+1. In a new Supabase project, apply [001.sql](../supabase/001.sql), [002.sql](../supabase/002.sql) and [003.sql](../supabase/003.sql) in order. Never rerun them blindly on an existing database.
+2. In Google Auth Platform, create a Web application OAuth client. Add the exact callback shown by Supabase under **Authentication → Sign In / Providers → Google** as an authorized redirect URI. If the Google app is in testing, add the intended Google account as a test user.
+3. Enable Google under **Authentication → Sign In / Providers** in Supabase. Enter the Google client ID and client secret there. Disable email sign-in, anonymous sign-in and unused providers. Set **Site URL** to the canonical Vercel origin. Add its exact `/access` URL to **Redirect URLs**.
+4. In Vercel project settings add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production. Copy only the project URL and publishable key from Supabase. Redeploy `main` to embed them in the client build.
+5. Open `/about` on the canonical origin and choose **Continuar con Google**. Confirm that the cloud workspace starts empty. Create a test task and sign in from a separate browser profile to confirm that the task is present. Use a second approved test identity to verify isolation before inviting other users.
+
+The Google secret belongs in Supabase Auth. Keep database passwords and Supabase secret or `service_role` keys out of Vercel, the browser, GitHub and chat. The running focus timer stays on the device until a session is recorded. Workspace items and settings are saved to PostgreSQL when using `/access`.
+
+## Private staging
 
 1. Use Node 24, a clean Supabase project and a private staging origin. Run supabase/001.sql, supabase/002.sql and supabase/003.sql in order once with the SQL editor. Check that Auth, public and storage permissions have no legacy grants.
 2. Create a Google web OAuth client. Add the exact callback shown by Supabase (https://PROJECT.supabase.co/auth/v1/callback). Configure the consent screen and two synthetic test identities. Put client ID and secret only in Supabase Auth. Enable Google and disable email, anonymous and other providers.

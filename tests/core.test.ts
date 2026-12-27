@@ -112,32 +112,41 @@ test("large mixed snapshot validation", () => {
 test("Postgres owner policies, stale writes and cascade", async () => {
 	const db = new PGlite();
 	const a = crypto.randomUUID(),
-		b = crypto.randomUUID();
+		b = crypto.randomUUID(),
+		secondSession = crypto.randomUUID();
 	await db.exec(`create role anon;create role authenticated;create schema auth;
  create table auth.users(id uuid primary key);
  insert into auth.users values ('${a}'),('${b}');
  create table auth.sessions(id uuid primary key, user_id uuid references auth.users(id) on delete cascade,created_at timestamptz,not_after timestamptz);
- insert into auth.sessions(id,user_id,created_at) values ('${a}','${a}',now()),('${b}','${b}',now()-interval '1 hour');
- create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id',current_setting('request.uid'),'app_metadata',jsonb_build_object('provider',current_setting('request.provider'))) $$;
+ insert into auth.sessions(id,user_id,created_at) values ('${a}','${a}',now()),('${b}','${b}',now()-interval '1 hour'),('${secondSession}','${a}',now());
+ create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('session_id',current_setting('request.session'),'app_metadata',jsonb_build_object('provider',current_setting('request.provider'))) $$;
  create function auth.uid() returns uuid language sql stable as $$ select current_setting('request.uid')::uuid $$;
  grant usage on schema auth to authenticated;`);
 	await db.exec(readFileSync("supabase/001.sql", "utf8"));
 	await db.exec(readFileSync("supabase/002.sql", "utf8"));
 	await db.exec(readFileSync("supabase/003.sql", "utf8"));
-	const login = (id: string) =>
+	const login = (id: string, session = id) =>
 		db.exec(
-			`set role authenticated; set request.provider='google';set request.uid='${id}'`,
+			`set role authenticated; set request.provider='google';set request.uid='${id}';set request.session='${session}'`,
 		);
-	const write = async (expected: number) =>
+	const cloudTask = task({ title: "Private task" });
+	const write = async (expected: number, entry = cloudTask) =>
 		(
 			await db.query("select public.save_workspace($1,$2::jsonb) as rev", [
 				expected,
-				JSON.stringify({ prefs, items: [task()] }),
+				JSON.stringify({ prefs, items: [entry] }),
 			])
 		).rows[0];
 	await login(a);
 	expect(await write(0)).toEqual({ rev: 1 });
-	expect(await write(1)).toEqual({ rev: 2 });
+	const editedTask = { ...cloudTask, title: "Edited private task" };
+	expect(await write(1, editedTask)).toEqual({ rev: 2 });
+	await login(a, secondSession);
+	expect((await db.query("select public.workspace() as data")).rows[0]).toEqual(
+		{
+			data: { revision: 2, prefs, items: [editedTask] },
+		},
+	);
 	expect(await write(1)).toEqual({ rev: null });
 	await login(b);
 	expect((await db.query("select * from public.entries")).rows).toHaveLength(0);

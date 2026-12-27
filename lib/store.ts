@@ -4,6 +4,9 @@ import { cloud } from "./cloud";
 import { type Data, schema, settings } from "./model";
 import { demo } from "./demo";
 const key = "lifeos:demo:1";
+const expired = "Sesión caducada / Session expired";
+const loginFailed =
+	"No se pudo completar el acceso con Google. Vuelve a iniciar sesión. / Google sign-in could not finish. Please try again.";
 export function useWorkspace() {
 	const [data, show] = useState<Data>(),
 		[error, fail] = useState(""),
@@ -13,13 +16,28 @@ export function useWorkspace() {
 	const revision = useRef(0),
 		owner = useRef(""),
 		saving = useRef(false);
+	function clearPrivateWorkspace() {
+		const account = owner.current;
+		owner.current = "";
+		revision.current = 0;
+		show(undefined);
+		remember(undefined);
+		if (account) localStorage.removeItem("timer:" + account);
+	}
 	async function request(change?: Data) {
+		const account = owner.current;
 		const session = (await cloud?.auth.getSession())?.data.session;
-		if (!session || (owner.current && owner.current !== session.user.id))
-			throw Error("Sesión caducada / Session expired");
-		owner.current = session.user.id;
+		if (
+			!account ||
+			!session ||
+			account !== session.user.id ||
+			owner.current !== account
+		)
+			throw Error(expired);
 		const r = await fetch("/api/data", {
 			method: change ? "PUT" : "GET",
+			cache: "no-store",
+			referrerPolicy: "no-referrer",
 			headers: {
 				authorization: "Bearer " + session.access_token,
 				"content-type": "application/json",
@@ -28,11 +46,10 @@ export function useWorkspace() {
 				? JSON.stringify({ ...change, revision: revision.current })
 				: undefined,
 		});
+		if (owner.current !== account) throw Error(expired);
 		if (r.status === 401) {
-			show(undefined);
-			remember(undefined);
-			localStorage.removeItem("timer:" + owner.current);
-			throw Error("Sesión caducada / Session expired");
+			clearPrivateWorkspace();
+			throw Error(expired);
 		}
 		if (!r.ok)
 			throw Error(
@@ -40,7 +57,9 @@ export function useWorkspace() {
 					? "Conflicto · Recarga / Reload"
 					: "Sin sincronizar / Not synced · " + r.status,
 			);
-		return r.json();
+		const result = await r.json();
+		if (owner.current !== account) throw Error(expired);
+		return result;
 	}
 	// biome-ignore lint/correctness/useExhaustiveDependencies: bootstrap once per mount, request uses refs only
 	useEffect(() => {
@@ -62,13 +81,24 @@ export function useWorkspace() {
 				return;
 			}
 			if (!cloud) throw Error("Configura Supabase / Configure Supabase");
+			const { error: callbackError } = await cloud.auth.initialize();
+			if (!active) return;
+			if (callbackError || new URLSearchParams(location.search).has("code")) {
+				// PKCE removes the code after successful exchange. Keep failed callbacks out of the address bar.
+				history.replaceState(history.state, "", location.pathname);
+				throw Error(loginFailed);
+			}
 			const {
 				data: { session },
+				error: sessionError,
 			} = await cloud.auth.getSession();
+			if (!active) return;
+			if (sessionError) throw Error(expired);
 			if (!session) {
 				location.replace("/about");
 				return;
 			}
+			owner.current = session.user.id;
 			const snapshot = await request();
 			revision.current = snapshot?.revision ?? 0;
 			if (active)
@@ -77,21 +107,28 @@ export function useWorkspace() {
 						? schema.parse(snapshot)
 						: {
 								prefs: settings.parse({
-									name: session.user.user_metadata.full_name || "",
+									name:
+										typeof session.user.user_metadata.full_name === "string"
+											? session.user.user_metadata.full_name.slice(0, 80)
+											: "",
 									zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 								}),
 								items: [],
 							},
 				);
 		}
-		load().catch((e) => fail(String(e)));
+		load().catch((e) => {
+			if (active) fail(e instanceof Error ? e.message : String(e));
+		});
 		const sub = real
 			? cloud?.auth.onAuthStateChange((event, session) => {
 					if (
 						event === "SIGNED_OUT" ||
 						(owner.current && session && session.user.id !== owner.current)
-					)
+					) {
+						clearPrivateWorkspace();
 						location.replace("/about");
+					}
 				})
 			: null;
 		return () => {
