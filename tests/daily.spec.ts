@@ -171,3 +171,21 @@ test("last schedule can be reverted after reload", async ({ page }) => {
 	await page.getByText("Organizar mi día").click();
 	await expect(page.getByText("Aplicar plan")).toBeEnabled();
 });
+test("run a routine and inspect habit history", async ({ page }) => {
+	const nav = page.locator("aside");
+	await nav.getByText("Rutinas").click();
+	await page.locator("main").getByText("Crear").click();
+	await page.getByLabel("Título").fill("Study");
+	await page.locator("textarea").fill("Open notes\nReview");
+	await page.getByText("Guardar", { exact: true }).click();
+	await page.getByText("Iniciar", { exact: true }).click();
+	await page.getByText("Pausar").click();
+	await page.getByText("Siguiente").click();
+	await page.getByText("Finalizar").click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await nav.getByText("Hábitos").click();
+	await page.locator("summary").first().click();
+	await expect(page.locator(".heat").first().locator("button")).toHaveCount(
+		365,
+	);
+});

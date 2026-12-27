@@ -128,3 +128,4 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 - 01b follow-up: session controls, erasure and write limit added in migration 002. PGlite verifies stale login rejection, caller-only cascade and failure to recreate a deleted profile. Hosted behavior remains unverified.
 - 02d: six calendar views and one/future/series event scope implemented. Annual and monthly navigation and a one-occurrence edit tested. Drag, ICS and multiple calendars remain.
 - 03b: six planning modes, travel buffers, energy ceiling and one persistent schedule reversal implemented. See docs/planning-engine.md. Multi-plan history and task splitting remain.
+- 05–08: added routine step timer, habit heatmap and daily metric drill-down. Test recorded session sums separately from estimates. Routine-to-habit linking is pending.

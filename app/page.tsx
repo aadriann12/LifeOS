@@ -43,6 +43,8 @@ import {
 	kinds,
 } from "../lib/model";
 import { nav, pages, type Page } from "../lib/navigation";
+import { Routine } from "./routine";
+import { Metrics, Heatmaps } from "./metrics";
 import { Planning } from "./planning";
 import { score } from "../lib/planner";
 import { useWorkspace } from "../lib/store";
@@ -304,7 +306,11 @@ function Workspace({
 							{[
 								i.date,
 								i.time,
-								i.kind === "money" ? i.value + " ct" : i.body.slice(0, 60),
+								i.kind === "routine"
+									? i.logs.length + " ✓"
+									: i.kind === "money"
+										? i.value + " ct"
+										: i.body.slice(0, 60),
 							]
 								.filter(Boolean)
 								.join(" · ")}
@@ -335,6 +341,18 @@ function Workspace({
 				)}
 				{i.kind === "task" && (
 					<Flag size={16} className={"flag f" + i.priority} />
+				)}
+				{i.kind === "routine" && i.body.trim() && pending(i) && (
+					<button
+						type="button"
+						className="text"
+						onClick={() => {
+							edit(i);
+							open("routine");
+						}}
+					>
+						{t("Iniciar", "Start")}
+					</button>
 				)}
 				{i.state === "trash" && (
 					<button
@@ -378,7 +396,7 @@ function Workspace({
 			<div className="progress">
 				<div style={{ width: (100 * done) / (daily.length || 1) + "%" }} />
 			</div>
-			{daily.length ? daily.slice(0, 4).map(row) : empty}
+			{daily.length ? daily.slice(0, p.simple ? 3 : 4).map(row) : empty}
 			<button type="button" className="text add" onClick={() => create()}>
 				<Plus size={17} />
 				{add}
@@ -573,25 +591,27 @@ function Workspace({
 					.slice(0, 3)
 			: [];
 	const title =
-		modal === "scope"
-			? t("Editar evento", "Edit event")
-			: modal === "editor"
-				? draft?.title
-					? t("Editar", "Edit")
-					: t("Crear", "Create")
-				: modal === "plan"
-					? action
-					: modal === "search"
-						? t("Buscar", "Search")
-						: modal === "now"
-							? t("¿Qué hago ahora?", "What now?")
-							: modal === "alerts"
-								? t("Próximos vencimientos", "Upcoming deadlines")
-								: modal === "import"
-									? t("Restaurar copia", "Restore backup")
-									: modal === "menu"
-										? "LifeOS"
-										: name("settings");
+		modal === "routine"
+			? name("routine")
+			: modal === "scope"
+				? t("Editar evento", "Edit event")
+				: modal === "editor"
+					? draft?.title
+						? t("Editar", "Edit")
+						: t("Crear", "Create")
+					: modal === "plan"
+						? action
+						: modal === "search"
+							? t("Buscar", "Search")
+							: modal === "now"
+								? t("¿Qué hago ahora?", "What now?")
+								: modal === "alerts"
+									? t("Próximos vencimientos", "Upcoming deadlines")
+									: modal === "import"
+										? t("Restaurar copia", "Restore backup")
+										: modal === "menu"
+											? "LifeOS"
+											: name("settings");
 	const list = (
 		page === "today"
 			? daily
@@ -688,6 +708,11 @@ function Workspace({
 						<kbd>⌘ K</kbd>
 					</button>
 					<div className="push row">
+						{!privateMode && (
+							<a href="/about" className="demoLabel">
+								Demo
+							</a>
+						)}
 						{!online && <small>Offline</small>}
 						{previous && (
 							<button
@@ -779,35 +804,23 @@ function Workspace({
 									)}
 								/>
 							) : page === "stats" ? (
-								<article>
-									{week.map((d) => (
-										<div className="entry" key={d}>
-											{d}
-											<progress
-												max={Math.max(1, tasks.length)}
-												value={
-													tasks.filter(
-														(i) => occurs(i, d) && i.state === "done",
-													).length
-												}
-											/>
-											{
-												tasks.filter((i) => occurs(i, d) && i.state === "done")
-													.length
-											}{" "}
-											✓ ·{" "}
-											{sessions
-												.filter((i) => i.date === d)
-												.reduce((a, b) => a + b.duration, 0)}{" "}
-											min
-										</div>
-									))}
-									{rows(sessions)}
-								</article>
+								<Metrics today={today} items={active} t={t} rows={rows} />
 							) : (
 								<>
 									{page === "focus" && focus}
-									{page === "habit" && habitCard}
+									{page === "habit" && (
+										<>
+											{habitCard}
+											<Heatmaps
+												today={today}
+												items={active.filter(
+													(i) => i.kind === "habit" && pending(i),
+												)}
+												t={t}
+												save={update}
+											/>
+										</>
+									)}
 									<article>
 										{page === "template" && (
 											<button
@@ -938,6 +951,16 @@ function Workspace({
 				<Dialog title={title} close={close}>
 					{error && <p role="alert">{error}</p>}
 					{busy && <progress />}
+					{modal === "routine" && draft && (
+						<Routine
+							source={draft}
+							today={today}
+							t={t}
+							finish={async (i) => {
+								if (await update(i)) close();
+							}}
+						/>
+					)}
 					{modal === "menu" && (
 						<nav>
 							{navigation}

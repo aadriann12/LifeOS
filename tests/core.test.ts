@@ -219,3 +219,26 @@ test("energy filter, travel reserve and deadline weighting", () => {
 		score(strenuous, date, "deadline"),
 	);
 });
+import { dailyMetrics, habitStats } from "../lib/metrics";
+test("habit streak counts scheduled dates only, daily totals separate estimates", () => {
+	const habit = make("habit", "Read", {
+		date: shift(date, -14),
+		repeat: "weekly",
+		logs: [shift(date, -14), shift(date, -7)],
+	});
+	const result = habitStats(habit, date);
+	expect([result.best, result.streak, result.total, result.done]).toEqual([
+		2, 2, 3, 2,
+	]);
+	const stats = dailyMetrics(
+		[
+			task({ duration: 90 }),
+			habit,
+			make("session", "Reading", { date, duration: 25 }),
+		],
+		date,
+	);
+	expect(stats.minutes).toBe(25);
+	expect(stats.logged).toHaveLength(0);
+	expect(stats.habits).toHaveLength(1);
+});
