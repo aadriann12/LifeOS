@@ -27,7 +27,7 @@ import {
 	ArrowUpRight,
 } from "lucide-react";
 import { TZDate } from "@date-fns/tz";
-import { cloud } from "../lib/cloud";
+import { Account } from "./account";
 import {
 	make,
 	localDay,
@@ -1213,20 +1213,7 @@ function Workspace({
 								/>
 							</label>
 							{privateMode ? (
-								<button
-									type="button"
-									onClick={async () => {
-										const result = await cloud?.auth.signOut();
-										if (result?.error) {
-											fail(result.error.message);
-											return;
-										}
-										localStorage.removeItem(timerKey);
-										location.replace("/about");
-									}}
-								>
-									{t("Cerrar sesión", "Sign out")}
-								</button>
+								<Account t={t} timerKey={timerKey} fail={fail} />
 							) : (
 								<a href="/about">
 									{t("Demo local · Acceder con Google", "Local demo · Sign in")}

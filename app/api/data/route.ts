@@ -13,7 +13,7 @@ export async function GET(req: Request) {
 	const {
 		data: { user },
 	} = await db.auth.getUser(authorization.slice(7));
-	if (!user || user.app_metadata.provider !== "google") return fail(401);
+	if (user?.app_metadata.provider !== "google") return fail(401);
 	if (req.method === "GET") {
 		const { data, error } = await db.rpc("workspace");
 		return error
@@ -27,13 +27,37 @@ export async function GET(req: Request) {
 		Number(req.headers.get("content-length")) > 4000000
 	)
 		return fail(413);
-	const body = await req.json().catch(() => null);
+	const raw = await req.text();
+	if (new TextEncoder().encode(raw).length > 4000000) return fail(413);
+	let body: Record<string,unknown>;
+	try {
+		body = JSON.parse(raw);
+	} catch {
+		return fail(400);
+	}
+	if (req.method === "DELETE") {
+		if (body?.confirmation !== "DELETE") return fail(400);
+		const { data, error } = await db.rpc("erase_account", {
+			confirmation: "DELETE",
+		});
+		return error
+			? fail(500)
+			: data
+				? Response.json({ deleted: true })
+				: fail(403);
+	}
 	const parsed = schema.safeParse(body);
 	if (!parsed.success || !Number.isSafeInteger(body.revision)) return fail(422);
 	const { data, error } = await db.rpc("save_workspace", {
 		expected: body.revision,
 		data: parsed.data,
 	});
-	return error ? fail(500) : data === null ? fail(409) : Response.json(data);
+	return error
+		? fail(error.code === "P0429" ? 429 : 500)
+		: data === null
+			? fail(409)
+			: Response.json(data);
 }
 export const PUT = GET;
+
+export const DELETE = GET;
