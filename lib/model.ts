@@ -27,6 +27,8 @@ export const item = z.object({
 	body: z.string().max(50000).default(""),
 	date: day.default(""),
 	due: day.default(""),
+	until: day.default(""),
+	excluded: z.array(z.iso.date()).default([]),
 	time: time.default(""),
 	duration: z.number().int().min(1).max(1440).default(30),
 	energy: z.number().int().min(1).max(3).default(1),
@@ -117,7 +119,13 @@ export const clock = (n: number) =>
 		.join(":");
 export const pending = (i: Item) => i.state === "open" || i.state === "doing";
 export function occurs(i: Item, d: string) {
-	if (!i.date || d < i.date) return false;
+	if (
+		!i.date ||
+		d < i.date ||
+		(i.until && d > i.until) ||
+		i.excluded.includes(d)
+	)
+		return false;
 	const delta = (Date.parse(d) - Date.parse(i.date)) / 86400000;
 	return (
 		!delta ||

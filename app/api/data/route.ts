@@ -29,7 +29,7 @@ export async function GET(req: Request) {
 		return fail(413);
 	const raw = await req.text();
 	if (new TextEncoder().encode(raw).length > 4000000) return fail(413);
-	let body: Record<string,unknown>;
+	let body: Record<string, unknown>;
 	try {
 		body = JSON.parse(raw);
 	} catch {

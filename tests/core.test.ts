@@ -161,3 +161,29 @@ test("Postgres owner policies, stale writes and cascade", async () => {
 	]);
 	await db.close();
 }, 30000);
+import { splitSeries } from "../lib/series";
+test("single and following event edits preserve occurrence boundaries", () => {
+	const source = make("event", "Class", {
+		date,
+		repeat: "weekly",
+		time: "10:00",
+	});
+	const d = shift(date, 7);
+	const single = splitSeries(source, d, "one");
+	expect(single.original && occurs(single.original, d)).toBe(false);
+	expect(single.original && occurs(single.original, shift(d, 7))).toBe(true);
+	expect(single.draft.repeat).toBe("none");
+	const future = splitSeries(source, d, "future");
+	expect(future.original && occurs(future.original, date)).toBe(true);
+	expect(future.original && occurs(future.original, d)).toBe(false);
+	expect(occurs(future.draft, shift(d, 7))).toBe(true);
+});
+test("rest weekdays excluded and failed reflow leaves no partial changes", () => {
+	expect(
+		plan({ prefs: { ...prefs, days: [] }, items: [task()] }, date, 0).blocks,
+	).toHaveLength(0);
+	const fixed = task({ duration: 120, time: "09:00" });
+	const proposal = plan({ prefs, items: [fixed, task()] }, date, 0, 1, true);
+	expect(proposal.blocks).toHaveLength(0);
+	expect(proposal.missed).toHaveLength(2);
+});

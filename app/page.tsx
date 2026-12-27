@@ -7,7 +7,6 @@ import {
 	PanelLeft,
 	Sparkles,
 	ChevronRight,
-	ChevronLeft,
 	Flag,
 	Clock3,
 	Check,
@@ -27,6 +26,8 @@ import {
 	ArrowUpRight,
 } from "lucide-react";
 import { TZDate } from "@date-fns/tz";
+import { splitSeries, type Scope } from "../lib/series";
+import { Calendar } from "./calendar";
 import { Account } from "./account";
 import {
 	make,
@@ -80,6 +81,8 @@ function Workspace({
 		[collapsed, fold] = useState(false),
 		[modal, open] = useState(p.ready ? "" : "onboarding"),
 		[draft, edit] = useState<Item>(),
+		[original, keep] = useState<Item>(),
+		[occurrence, pickDay] = useState(""),
 		[query, search] = useState(""),
 		[now, tick] = useState(Date.now),
 		[selected, selectDay] = useState(""),
@@ -107,6 +110,7 @@ function Workspace({
 	const close = () => {
 		open("");
 		edit(undefined);
+		keep(undefined);
 		fail("");
 		search("");
 	};
@@ -122,7 +126,14 @@ function Workspace({
 		selectDay("");
 		toggle(false);
 	};
+	const editOccurrence = (i: Item, d: string) => {
+		if (i.kind !== "event" || i.repeat === "none") return editor(i);
+		edit(i);
+		pickDay(d);
+		open("scope");
+	};
 	const editor = (i: Item) => {
+		keep(undefined);
 		edit(i);
 		open("editor");
 	};
@@ -245,8 +256,9 @@ function Workspace({
 			group.push(x);
 			linked.set(x.parent, group);
 		}
-	const row = (i: Item) => {
-		const checked = i.state === "done" || i.logs.includes(today);
+	const row = (i: Item, occurrence: string | number = today) => {
+		const logDay = typeof occurrence === "string" ? occurrence : today;
+		const checked = i.state === "done" || i.logs.includes(logDay);
 		const children = linked.get(i.id) ?? [];
 		const percent =
 			i.kind === "goal" && i.target
@@ -277,8 +289,8 @@ function Workspace({
 									: {
 											...i,
 											logs: checked
-												? i.logs.filter((d) => d !== today)
-												: [...i.logs, today],
+												? i.logs.filter((d) => d !== logDay)
+												: [...i.logs, logDay],
 										},
 							)
 						}
@@ -384,7 +396,11 @@ function Workspace({
 			<div className="timeline">
 				{list.length
 					? list.slice(0, short ? 5 : count).map((i, j) => (
-							<button type="button" key={i.id} onClick={() => editor(i)}>
+							<button
+								type="button"
+								key={i.id}
+								onClick={() => editOccurrence(i, d)}
+							>
 								<time>{i.time || "—"}</time>
 								<i className={"dot d" + (j % 5)} />
 								<div>
@@ -564,23 +580,25 @@ function Workspace({
 	const proposal =
 		modal === "plan" ? plan(data, today, minute + 1, range, reflow) : null;
 	const title =
-		modal === "editor"
-			? draft?.title
-				? t("Editar", "Edit")
-				: t("Crear", "Create")
-			: modal === "plan"
-				? action
-				: modal === "search"
-					? t("Buscar", "Search")
-					: modal === "now"
-						? t("¿Qué hago ahora?", "What now?")
-						: modal === "alerts"
-							? t("Próximos vencimientos", "Upcoming deadlines")
-							: modal === "import"
-								? t("Restaurar copia", "Restore backup")
-								: modal === "menu"
-									? "LifeOS"
-									: name("settings");
+		modal === "scope"
+			? t("Editar evento", "Edit event")
+			: modal === "editor"
+				? draft?.title
+					? t("Editar", "Edit")
+					: t("Crear", "Create")
+				: modal === "plan"
+					? action
+					: modal === "search"
+						? t("Buscar", "Search")
+						: modal === "now"
+							? t("¿Qué hago ahora?", "What now?")
+							: modal === "alerts"
+								? t("Próximos vencimientos", "Upcoming deadlines")
+								: modal === "import"
+									? t("Restaurar copia", "Restore backup")
+									: modal === "menu"
+										? "LifeOS"
+										: name("settings");
 	const list = (
 		page === "today"
 			? daily
@@ -737,49 +755,36 @@ function Workspace({
 									{pages.slice(14).map(link)}
 								</article>
 							) : page === "calendar" ? (
-								<article>
-									<header>
-										<button
-											type="button"
-											title="−"
-											onClick={() => selectDay(shift(day, -1))}
-										>
-											<ChevronLeft />
-										</button>
-										<input
-											aria-label={name("calendar")}
-											type="date"
-											value={day}
-											onChange={(e) => selectDay(e.target.value)}
-										/>
-										<button
-											type="button"
-											title="+"
-											onClick={() => selectDay(shift(day, 1))}
-										>
-											<ChevronRight />
-										</button>
-										<button
-											type="button"
-											className="text"
-											onClick={() => selectDay(today)}
-										>
-											{name("today")}
-										</button>
-									</header>
-									{Array.from({ length: 7 }, (_, j) => shift(day, j)).map(
-										(d) => (
-											<section key={d}>
-												<h3>{weekday(d)}</h3>
-												{agenda(d)}
-												{tasks
-													.filter((i) => !i.time && occurs(i, d))
-													.slice(0, count)
-													.map(row)}
-											</section>
-										),
+								<Calendar
+									day={day}
+									today={today}
+									items={active}
+									selectDay={selectDay}
+									t={t}
+									render={(d) => (
+										<section key={d}>
+											<h3>{weekday(d)}</h3>
+											{agenda(d)}
+											{active
+												.filter(
+													(i) =>
+														!i.time &&
+														[
+															"task",
+															"habit",
+															"routine",
+															"workout",
+															"study",
+														].includes(i.kind) &&
+														i.state !== "paused" &&
+														i.state !== "inbox" &&
+														occurs(i, d),
+												)
+												.slice(0, count)
+												.map((i) => row(i, d))}
+										</section>
 									)}
-								</article>
+								/>
 							) : page === "stats" ? (
 								<article>
 									{week.map((d) => (
@@ -949,6 +954,26 @@ function Workspace({
 							</button>
 						</nav>
 					)}
+					{modal === "scope" &&
+						draft &&
+						(["one", "future", "all"] as Scope[]).map((scope, j) => (
+							<button
+								type="button"
+								className="text"
+								key={scope}
+								onClick={() => {
+									const parts = splitSeries(draft, occurrence, scope);
+									keep(parts.original);
+									edit(parts.draft);
+									open("editor");
+								}}
+							>
+								{t(
+									["Solo este evento", "Este y siguientes", "Toda la serie"][j],
+									["This event", "This and following", "Entire series"][j],
+								)}
+							</button>
+						))}
 					{modal === "editor" && draft && (
 						<Editor
 							initial={draft}
@@ -983,7 +1008,20 @@ function Workspace({
 									visit("today");
 							}}
 							submit={async (i) => {
-								if (await update(i)) close();
+								if (original) {
+									if (
+										await save({
+											...data,
+											items: [
+												i,
+												...items.map((x) =>
+													x.id === original.id ? original : x,
+												),
+											],
+										})
+									)
+										close();
+								} else if (await update(i)) close();
 							}}
 						/>
 					)}

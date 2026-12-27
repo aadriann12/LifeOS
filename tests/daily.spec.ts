@@ -57,6 +57,7 @@ test("modules, habit log, focus, backup and preferences", async ({ page }) => {
 	await page.getByLabel("Idioma / Language").selectOption("1");
 	await page.getByLabel(/^Tema/).selectOption("dark");
 	await page.getByText("Guardar", { exact: true }).click();
+ await expect(page.locator("dialog")).toHaveCount(0);
 	await page.reload();
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
 	await nav.getByText("Home", { exact: true }).click();
@@ -97,3 +98,48 @@ test("guided setup, week preview and template application", async ({
 	await page.getByText("Crear una tarea por línea").click();
 	await expect(page.locator("main")).toContainText("Mirar la agenda");
 });
+test("calendar views and single occurrence edit", async ({ page }) => {
+	await page.locator("aside").getByText("Calendario").click();
+	const view = page.getByLabel(/^Vista/);
+	await view.selectOption("4");
+	await expect(page.locator(".month button")).toHaveCount(31);
+	await view.selectOption("5");
+	await expect(page.locator(".month button")).toHaveCount(365);
+	await view.selectOption("2");
+	await page.getByText("Reunión de equipo").click();
+	await page.getByLabel(/^Repetir/).selectOption("daily");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.getByText("Reunión de equipo")).toHaveCount(7);
+	await page.getByText("Reunión de equipo").nth(1).click();
+	await page.getByText("Solo este evento").click();
+	await page.getByLabel("Título").fill("Reunión especial");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.getByText("Reunión de equipo")).toHaveCount(6);
+	await expect(page.getByText("Reunión especial")).toHaveCount(1);
+});
+test("stale tab cannot overwrite another tab", async ({ page, context }) => {
+	const other = await context.newPage();
+	await other.goto("/");
+	await expect(other.locator(".hero")).toBeVisible();
+	await page.locator(".check").first().click();
+	await expect(page.getByTitle("Deshacer")).toBeVisible();
+	await other.locator(".check").first().click();
+	await expect(other.locator("main").getByRole("alert")).toContainText("Conflicto");
+});
+test("account API rejects anonymous requests", async ({ request }) => {
+	for (const method of ["GET", "PUT", "DELETE"]) {
+		const r = await request.fetch("/api/data", { method });
+		expect(r.status()).toBe(401);
+	}
+});
+test('backup rejection and recovery',async({page})=>{
+ await page.locator('aside').getByText('Configuración').click()
+ const file=page.locator('input[type=file]')
+ await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')})
+ await expect(page.locator('dialog')).toContainText('Copia inválida')
+ await file.setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,prefs:{ready:true,name:'Sample'},items:[]}))})
+ await page.getByText('Reemplazar todos mis datos').click()
+ await expect(page.locator('.hero')).toContainText('Sample')
+ await page.getByTitle('Deshacer').click()
+ await expect(page.locator('.hero')).toContainText('Alex')
+})
