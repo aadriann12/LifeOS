@@ -43,7 +43,8 @@ import {
 	kinds,
 } from "../lib/model";
 import { nav, pages, type Page } from "../lib/navigation";
-import { plan, score } from "../lib/planner";
+import { Planning } from "./planning";
+import { score } from "../lib/planner";
 import { useWorkspace } from "../lib/store";
 import { templates } from "../lib/templates";
 import { Editor } from "./editor";
@@ -86,8 +87,6 @@ function Workspace({
 		[query, search] = useState(""),
 		[now, tick] = useState(Date.now),
 		[selected, selectDay] = useState(""),
-		[range, span] = useState(1),
-		[reflow, replan] = useState(false),
 		[energy, setEnergy] = useState(3),
 		[place, setPlace] = useState(""),
 		[available, limit] = useState(30),
@@ -154,11 +153,7 @@ function Workspace({
 				? items.map((x) => (x.id === i.id ? i : x))
 				: [i, ...items],
 		});
-	const organize = (again = false) => {
-		replan(again);
-		span(1);
-		open("plan");
-	};
+	const organize = () => open("plan");
 	useEffect(() => {
 		const handle = setInterval(() => tick(Date.now()), 15000);
 		function keys(e: KeyboardEvent) {
@@ -577,8 +572,6 @@ function Workspace({
 					.sort((a, b) => score(b, today) - score(a, today))
 					.slice(0, 3)
 			: [];
-	const proposal =
-		modal === "plan" ? plan(data, today, minute + 1, range, reflow) : null;
 	const title =
 		modal === "scope"
 			? t("Editar evento", "Edit event")
@@ -1112,83 +1105,16 @@ function Workspace({
 							)}
 						</>
 					)}
-					{proposal && (
-						<>
-							<div className="row">
-								<select value={range} onChange={(e) => span(+e.target.value)}>
-									<option value={1}>{name("today")}</option>
-									<option value={7}>7 {t("días", "days")}</option>
-								</select>
-								<button
-									type="button"
-									className={reflow ? "active" : "text"}
-									onClick={() => replan(!reflow)}
-								>
-									{t(
-										"Reorganizar lo que queda del día",
-										"Replan remaining day",
-									)}
-								</button>
-							</div>
-							<p>
-								{proposal.free} min {t("libres", "free")} · {p.margin}%{" "}
-								{t("de margen", "buffer")}
-							</p>
-							{!!proposal.conflicts && (
-								<p role="alert">
-									{proposal.conflicts} min {t("solapados", "overlapping")}
-								</p>
-							)}
-							{proposal.blocks.map((i) => (
-								<p key={i.id}>
-									<b>
-										{i.date} · {i.time} — {i.title}
-									</b>
-									<br />
-									{i.duration} min · {score(i, today)} pts ·{" "}
-									{t(
-										"Primer hueco por prioridad y plazo",
-										"First opening by priority and deadline",
-									)}
-								</p>
-							))}
-							{!!proposal.missed.length && (
-								<>
-									<h3>
-										{t("Sin hueco o bloqueadas", "Unscheduled or blocked")}
-									</h3>
-									{proposal.missed.map((i) => (
-										<p key={i.id}>{i.title}</p>
-									))}
-								</>
-							)}
-							{!proposal.blocks.length && (
-								<p>
-									{t(
-										"No hay cambios para aplicar. Prueba con siete días.",
-										"No changes. Try seven days.",
-									)}
-								</p>
-							)}
-							<button
-								type="button"
-								className="primary"
-								disabled={!proposal.blocks.length}
-								onClick={async () => {
-									if (
-										await save({
-											...data,
-											items: items.map(
-												(i) => proposal.blocks.find((b) => b.id === i.id) ?? i,
-											),
-										})
-									)
-										close();
-								}}
-							>
-								{t("Aplicar plan", "Apply plan")}
-							</button>
-						</>
+					{modal === "plan" && (
+						<Planning
+							data={data}
+							today={today}
+							minute={minute}
+							t={t}
+							submit={async (value) => {
+								if (await save(value)) close();
+							}}
+						/>
 					)}
 					{modal === "onboarding" && (
 						<Onboarding

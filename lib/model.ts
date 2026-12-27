@@ -75,6 +75,17 @@ export const settings = z.object({
 		.string()
 		.regex(/^#[0-9a-f]{6}$/i)
 		.default("#6055e9"),
+	lastPlan: z
+		.array(
+			z.object({
+				id: z.uuid(),
+				date: day,
+				time,
+				afterDate: day,
+				afterTime: time,
+			}),
+		)
+		.default([]),
 	days: z.array(z.number().int().min(0).max(6)).default([0, 1, 2, 3, 4, 5, 6]),
 	interests: z.array(z.number().int().min(0).max(9)).default([]),
 	compact: z.boolean().default(false),

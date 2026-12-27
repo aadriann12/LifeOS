@@ -187,3 +187,35 @@ test("rest weekdays excluded and failed reflow leaves no partial changes", () =>
 	expect(proposal.blocks).toHaveLength(0);
 	expect(proposal.missed).toHaveLength(2);
 });
+import { commitPlan, reversePlan } from "../lib/planner";
+test("plan undo survives serialization and refuses to replace newer manual times", () => {
+	const data = { prefs, items: [task()] };
+	const proposal = plan(data, date, 0);
+	const saved = schema.parse(
+		JSON.parse(JSON.stringify(commitPlan(data, proposal.blocks))),
+	);
+	expect(reversePlan(saved)).toEqual(data);
+	saved.items[0].time = "14:15";
+	expect(reversePlan(saved)).toBeNull();
+});
+test("energy filter, travel reserve and deadline weighting", () => {
+	const event = make("event", "Commute", { date, time: "09:00", duration: 20 });
+	const strenuous = task({ energy: 3, priority: 4 });
+	const due = task({ priority: 1, due: date });
+	const r = plan(
+		{ prefs, items: [strenuous, due, event] },
+		date,
+		0,
+		1,
+		false,
+		"deadline",
+		5,
+		15,
+		2,
+	);
+	expect(r.blocks[0].time).toBe("09:35");
+	expect(r.missed).toEqual([strenuous]);
+	expect(score(due, date, "deadline")).toBeGreaterThan(
+		score(strenuous, date, "deadline"),
+	);
+});

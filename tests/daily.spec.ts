@@ -57,7 +57,7 @@ test("modules, habit log, focus, backup and preferences", async ({ page }) => {
 	await page.getByLabel("Idioma / Language").selectOption("1");
 	await page.getByLabel(/^Tema/).selectOption("dark");
 	await page.getByText("Guardar", { exact: true }).click();
- await expect(page.locator("dialog")).toHaveCount(0);
+	await expect(page.locator("dialog")).toHaveCount(0);
 	await page.reload();
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
 	await nav.getByText("Home", { exact: true }).click();
@@ -88,7 +88,7 @@ test("guided setup, week preview and template application", async ({
 	await page.getByText("Finalizar").click();
 	await expect(page.locator(".hero")).toContainText("Sam");
 	await page.getByText("Organizar mi día").click();
-	await page.locator("dialog select").selectOption("7");
+	await page.getByLabel(/^Periodo/).selectOption("7");
 	await page.getByText("Reorganizar lo que queda del día").click();
 	await page.getByText("Aplicar plan").click();
 	await page.locator("aside").getByText("Más módulos").click();
@@ -124,7 +124,9 @@ test("stale tab cannot overwrite another tab", async ({ page, context }) => {
 	await page.locator(".check").first().click();
 	await expect(page.getByTitle("Deshacer")).toBeVisible();
 	await other.locator(".check").first().click();
-	await expect(other.locator("main").getByRole("alert")).toContainText("Conflicto");
+	await expect(other.locator("main").getByRole("alert")).toContainText(
+		"Conflicto",
+	);
 });
 test("account API rejects anonymous requests", async ({ request }) => {
 	for (const method of ["GET", "PUT", "DELETE"]) {
@@ -132,14 +134,40 @@ test("account API rejects anonymous requests", async ({ request }) => {
 		expect(r.status()).toBe(401);
 	}
 });
-test('backup rejection and recovery',async({page})=>{
- await page.locator('aside').getByText('Configuración').click()
- const file=page.locator('input[type=file]')
- await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')})
- await expect(page.locator('dialog')).toContainText('Copia inválida')
- await file.setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,prefs:{ready:true,name:'Sample'},items:[]}))})
- await page.getByText('Reemplazar todos mis datos').click()
- await expect(page.locator('.hero')).toContainText('Sample')
- await page.getByTitle('Deshacer').click()
- await expect(page.locator('.hero')).toContainText('Alex')
-})
+test("backup rejection and recovery", async ({ page }) => {
+	await page.locator("aside").getByText("Configuración").click();
+	const file = page.locator("input[type=file]");
+	await file.setInputFiles({
+		name: "invalid.json",
+		mimeType: "application/json",
+		buffer: Buffer.from("{}"),
+	});
+	await expect(page.locator("dialog")).toContainText("Copia inválida");
+	await file.setInputFiles({
+		name: "valid.json",
+		mimeType: "application/json",
+		buffer: Buffer.from(
+			JSON.stringify({
+				version: 1,
+				prefs: { ready: true, name: "Sample" },
+				items: [],
+			}),
+		),
+	});
+	await page.getByText("Reemplazar todos mis datos").click();
+	await expect(page.locator(".hero")).toContainText("Sample");
+	await page.getByTitle("Deshacer").click();
+	await expect(page.locator(".hero")).toContainText("Alex");
+});
+test("last schedule can be reverted after reload", async ({ page }) => {
+	await page.getByText("Organizar mi día").click();
+	await page.getByText("Aplicar plan").click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.reload();
+	await page.getByText("Organizar mi día").click();
+	await page.getByText("Última planificación").click();
+	await page.getByText("Restaurar horarios anteriores").click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.getByText("Organizar mi día").click();
+	await expect(page.getByText("Aplicar plan")).toBeEnabled();
+});

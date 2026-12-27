@@ -8,15 +8,28 @@ import {
 	shift,
 } from "./model";
 import { TZDate } from "@date-fns/tz";
-export function score(i: Item, date: string) {
+export const modes = [
+	"balanced",
+	"flexible",
+	"focus",
+	"deadline",
+	"light",
+	"custom",
+] as const;
+export type Mode = (typeof modes)[number];
+export function score(i: Item, date: string, mode: Mode = "balanced") {
 	return (
 		i.priority * 10 +
-		(i.due
-			? Math.max(
-					0,
-					25 - ((Date.parse(i.due) - Date.parse(date)) / 86400000) * 4,
-				)
-			: 0) +
+		(mode === "focus" && i.duration >= 45 ? 15 : 0) +
+		(mode === "flexible" && i.duration <= 30 ? 10 : 0) +
+		(mode === "light" ? (3 - i.energy) * 8 : 0) +
+		(mode === "deadline" ? 3 : 1) *
+			(i.due
+				? Math.max(
+						0,
+						25 - ((Date.parse(i.due) - Date.parse(date)) / 86400000) * 4,
+					)
+				: 0) +
 		(i.parent ? 5 : 0)
 	);
 }
@@ -26,6 +39,10 @@ export function plan(
 	now: number,
 	days = 1,
 	reflow = false,
+	mode: Mode = "balanced",
+	pause = 5,
+	travel = 0,
+	energy = 3,
 ) {
 	const horizon = shift(day, days - 1);
 	const candidates = items
@@ -40,7 +57,7 @@ export function plan(
 						(!i.date || i.date > day || minutes(i.time) >= now))) &&
 				i.repeat === "none",
 		)
-		.sort((a, b) => score(b, day) - score(a, day));
+		.sort((a, b) => score(b, day, mode) - score(a, day, mode));
 	const waiting = new Set(candidates),
 		blocks: Item[] = [];
 	const finished = new Set(
@@ -75,8 +92,14 @@ export function plan(
 				if (!occurs(i, shift(date, offset))) continue;
 				const a = offset * 1440 + minutes(i.time);
 				for (
-					let t = Math.max(0, a);
-					t < Math.min(1440, a + (i.time ? i.duration : 1440));
+					let t = Math.max(0, a - (i.kind === "event" ? travel : 0));
+					t <
+					Math.min(
+						1440,
+						a +
+							(i.time ? i.duration : 1440) +
+							(i.kind === "event" ? travel : 0),
+					);
 					t++
 				) {
 					if (busy.has(t)) conflicts++;
@@ -97,6 +120,7 @@ export function plan(
 					(!i.depends || finished.has(i.depends)) &&
 					(!i.due || i.due >= date) &&
 					(!i.date || i.date <= date) &&
+					i.energy <= energy &&
 					i.duration <= remaining &&
 					t + i.duration <= stop,
 			);
@@ -109,11 +133,42 @@ export function plan(
 			finished.add(pick.id);
 			remaining -= pick.duration;
 			capacity -= pick.duration;
-			t += pick.duration + 4;
+			t += pick.duration + pause - 1;
 		}
 		free += capacity;
 	}
 	if (reflow && [...waiting].some((i) => i.time))
 		return { blocks: [], missed: candidates, free: 0, conflicts };
 	return { blocks, missed: [...waiting], free, conflicts };
+}
+
+export function commitPlan(data: Data, blocks: Item[]): Data {
+	const map = new Map(blocks.map((i) => [i.id, i]));
+	const lastPlan = data.items.flatMap(({ id, date, time }) => {
+		const next = map.get(id);
+		return next
+			? [{ id, date, time, afterDate: next.date, afterTime: next.time }]
+			: [];
+	});
+	return {
+		items: data.items.map((i) => map.get(i.id) ?? i),
+		prefs: { ...data.prefs, lastPlan },
+	};
+}
+export function reversePlan(data: Data): Data | null {
+	const map = new Map(data.prefs.lastPlan.map((c) => [c.id, c]));
+	if (!map.size) return null;
+	const items = data.items.map((i) => {
+		const c = map.get(i.id);
+		if (
+			!c ||
+			i.kind !== "task" ||
+			c.afterDate !== i.date ||
+			c.afterTime !== i.time
+		)
+			return i;
+		map.delete(i.id);
+		return { ...i, date: c.date, time: c.time };
+	});
+	return map.size ? null : { items, prefs: { ...data.prefs, lastPlan: [] } };
 }
