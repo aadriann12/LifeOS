@@ -1,0 +1,29 @@
+# Database
+
+Apply supabase/001.sql and supabase/002.sql in order once in a new Supabase database. The test harness provides Auth roles and a synthetic auth.uid() for embedded PostgreSQL.
+
+```mermaid
+erDiagram
+  AUTH_USERS ||--o| PROFILES : owns
+  PROFILES ||--o{ ENTRIES : owns
+  PROFILES {
+    uuid owner PK,FK
+    jsonb prefs
+    bigint revision
+    timestamptz updated_at
+  }
+  ENTRIES {
+    uuid owner PK,FK
+    uuid id PK
+    text kind
+    jsonb payload
+    timestamptz created_at
+    timestamptz updated_at
+  }
+```
+
+Profiles are created on first successful save. Owner deletion cascades. The composite entry key allows restoring UUID graphs independently. Payload includes optional parent and dependency IDs, recurrence and logs. These are currently application references, without database foreign keys. The graph check rejects duplicate IDs and dependency cycles. Trash is a state. Restoring a version 1 backup replaces the owner's snapshot, including preferences. Export before replacing.
+
+RLS scopes reads to auth.uid(). Authenticated clients cannot write tables directly. The definer function uses an empty search path and a caller-derived owner for every mutation. Expected revision zero means insert only. Stale writes return null. Grants allow an authenticated client to call the RPC directly, bypassing app-level field validation for its own data. Harden the SQL contract, add quotas, audit trails and normalized event, task, membership and log tables before general availability.
+
+Migration 002 adds a private fixed-window write counter (120 successful profile mutations per owner per minute) and a caller-only erasure function. Erasure requires explicit DELETE confirmation and a matching auth.sessions row created in the past ten minutes. It depends on Supabase Auth schema access for the migration role. Verify against a disposable hosted project including any future storage foreign keys. Revoking sessions does not necessarily invalidate outstanding JWTs immediately.

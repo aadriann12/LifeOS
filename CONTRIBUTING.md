@@ -1,0 +1,2 @@
+# Contributing
+Read AGENTS.md and PLAN.md. Start from a clean branch, attach a plan ID or issue and keep one behavior change per Conventional Commit. Include a regression test and use synthetic data for screenshots. Document migration and rollback impact, keyboard alternatives and both languages. Run the README checks before opening a PR. Until the owner adopts a license, obtain permission before redistributing code or submitting contributions for reuse.

@@ -1,0 +1,2 @@
+# Security
+Only the current development branch receives fixes. Keep deployments private during development. Report issues through GitHub private vulnerability reporting once enabled, or contact the maintainer privately. Include affected revision, synthetic reproduction and impact. Never attach credentials, OAuth codes, backups or user content. Rotate exposed secrets, revoke sessions and investigate scope before restoring service. Test migrations on disposable databases.
