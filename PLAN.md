@@ -1,5 +1,5 @@
 # LifeOS delivery plan
-Current state: empty workspace inspected, standalone repository initialized. Active phase: 1. Last verified: 00b. Next: 01a. Blockers: no configured Supabase project or Google client for live verification.
+Current state: functional daily sandbox, production gates open. Active phases: 1–3 and release preparation. Last verified: 01a. Next: 01b account lifecycle and staging verification. Blockers: no configured Supabase project or Google client for live verification.
 Checks: npm ci, npm run check, npm test, npm run build, npm run e2e. See docs/testing.md for database checks.
 Design: App Router with client workspace, pure domain functions and server identity checks. Separate browser demo from authenticated PostgreSQL entities. UUID references, revision checks and owner RLS. Local calendar dates differ from absolute timer instants. Sidebar groups daily work and optional modules, bottom navigation on phones.
 P0 essential, P1 core, P2 advanced, P3 optional. [ ] pending, [~] active, [x] verified, [!] blocked, [?] implemented awaiting verification.
@@ -16,7 +16,7 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[~] | 01a | Bootstrap strict Next App Router | P0 | 00b | app | Local fonts, tokens, responsive shell and CI build | Typecheck, lint, production build and viewport sweep | none known | Keep adapters replaceable
+[x] | 01a | Bootstrap strict Next App Router | P0 | 00b | app | Local fonts, tokens, responsive shell and CI build | Typecheck, lint, production build and viewport sweep | none known | Keep adapters replaceable
 [~] | 01b | Google identity and persistence | P0 | 01a | supabase | Verify session on server, scope mutations, handle conflicts and delete account | Two principals, stale revision, logout, expiration, SQL RLS | live credentials | Validate at trust boundaries
 [ ] | 01c | Private uploads | P1 | 01a | storage | Limit type and size, issue temporary URLs, log metadata only | Expired links and cross-owner denial | live credentials | Never seed private accounts
 
@@ -108,12 +108,20 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 ---|---|---|---|---|---|---|---|---|---
 [~] | 13a | Public site and sandbox | P1 | 02b | app | Real screenshots, FAQ, legal, contact, configurable links and isolated sample | Check demo never writes to cloud | none known | Keep adapters replaceable
 [ ] | 13b | Administration | P2 | 02b | admin | Restricted aggregate metrics, jobs, flags, suspension and audit | Deny ordinary users and exclude content | none known | Validate at trust boundaries
-[ ] | 13c | Repository readiness | P0 | 02b | docs | Bilingual setup, diagrams, support policies, issue forms and security CI | Clean checkout and secret review | none known | Never seed private accounts
+[~] | 13c | Repository readiness | P0 | 02b | docs | Bilingual setup, diagrams, support policies, issue forms and security CI | Clean checkout and secret review | none known | Never seed private accounts
 
 ## 14 — Release audit
 
 State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
 ---|---|---|---|---|---|---|---|---|---
-[ ] | 14a | Verify production gates | P0 | 01–13 | tests | Run unit, integration, two-user, browser, visual, load and clean install suites | Record failures and rerun after fixes | none known | Keep adapters replaceable
-[ ] | 14b | Review product | P0 | 01–13 | ROADMAP.md | User, engineering and product reviews, rank ten improvements, apply low-risk fixes | Cross-check evidence, cost and release checklist | none known | Validate at trust boundaries
+[~] | 14a | Verify production gates | P0 | 01–13 | tests | Run unit, integration, two-user, browser, visual, load and clean install suites | Record failures and rerun after fixes | none known | Keep adapters replaceable
+[~] | 14b | Review product | P0 | 01–13 | ROADMAP.md | User, engineering and product reviews, rank ten improvements, apply low-risk fixes | Cross-check evidence, cost and release checklist | none known | Validate at trust boundaries
 
+
+## Resume notes
+- 01a: production build and eight Chromium widths pass locally. CI definition requires a first GitHub run. Native controls and CSS variables replace an additional component framework. Next uses the TypeScript compiler API because CLI configuration parsing failed in this environment.
+- 01b: migration and two-owner PGlite checks pass. Live OAuth, revocation and erasure remain. Read docs/database.md before adding grants.
+- 02–03: sandbox onboarding, capture, planning, preview and undo tested. Next add deadline and scheduling conflict messages, split policy, calendar exceptions, bulk selection, persistent planning history and dashboard layout controls.
+- 04–09: linked records, task board, 7-day habit toggles, basic goals, focus logs, plain notes, optional records and 25 templates. Specialized workflows and reports remain. A shared record editor does not satisfy domain acceptance.
+- 10–13: in-app deadlines only. Backup and restore use JSON v1. A static offline fallback, public site, staging guide, contribution files and workflows exist. External services and full localization remain.
+- 14: see docs/testing.md and ROADMAP.md. Do not mark release complete before a live two-account test, hosted security review, performance and accessibility audit.

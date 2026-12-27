@@ -1,28 +1,99 @@
-import {test,expect} from '@playwright/test'
-test.beforeEach(async({page})=>{
- await page.clock.setFixedTime(new Date('2026-03-17T08:00:00Z'))
- await page.goto('/')
- await expect(page.locator('.hero')).toBeVisible()
-})
-test('responsive dashboard',async({page})=>{
- for(const width of [1440,320,375,390,430,768,1024,1920]){
- await page.setViewportSize({width,height:980})
- await page.evaluate(()=>document.fonts.ready)
- await page.screenshot({path:'test-results/'+width+'.png'})
- expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
- }
-})
-test('capture, plan, undo and persist',async({page})=>{
- await page.getByText('Añadir tarea',{exact:true}).click()
- await page.getByLabel('Título').fill('Revisar informe hoy durante 15 minutos')
- await page.getByText('Guardar',{exact:true}).click()
- await expect(page.locator('dialog')).toHaveCount(0)
- await page.reload()
- await page.getByText('Organizar mi día',{exact:true}).click()
- await expect(page.locator('dialog')).toContainText('Revisar informe')
- await page.getByText('Aplicar plan').click()
- await page.getByTitle('Deshacer').click()
- await page.keyboard.press('Control+k')
- await page.locator('dialog input').fill('informe')
- await expect(page.locator('dialog')).toContainText('Revisar informe')
-})
+import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(new Date("2026-03-17T08:00:00Z"));
+	await page.goto("/");
+	await expect(page.locator(".hero")).toBeVisible();
+});
+test("responsive dashboard", async ({ page }) => {
+	for (const width of [1440, 320, 375, 390, 430, 768, 1024, 1920]) {
+		await page.setViewportSize({ width, height: 980 });
+		await page.evaluate(() => document.fonts.ready);
+		await page.screenshot({ path: "test-results/" + width + ".png" });
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBe(width);
+	}
+});
+test("capture, plan, undo and persist", async ({ page }) => {
+	await page.getByText("Añadir tarea", { exact: true }).click();
+	await page
+		.getByLabel("Título")
+		.fill("Revisar informe hoy durante 15 minutos");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator("dialog")).toHaveCount(0);
+	await page.reload();
+	await page.getByText("Organizar mi día", { exact: true }).click();
+	await expect(page.locator("dialog")).toContainText("Revisar informe");
+	await page.getByText("Aplicar plan").click();
+	await page.getByTitle("Deshacer").click();
+	await page.keyboard.press("Control+k");
+	await page.locator("dialog input").fill("informe");
+	await expect(page.locator("dialog")).toContainText("Revisar informe");
+});
+test("modules, habit log, focus, backup and preferences", async ({ page }) => {
+	const nav = page.locator("aside");
+	for (const section of ["Objetivos", "Proyectos", "Notas"]) {
+		await nav.getByText(section, { exact: true }).click();
+		await page.locator("main").getByText("Crear", { exact: true }).click();
+		await page.getByLabel("Título").fill("Test " + section);
+		if (section === "Objetivos") await page.getByLabel("Meta").fill("5");
+		await page.getByText("Guardar", { exact: true }).click();
+		await expect(page.locator("main")).toContainText("Test " + section);
+	}
+	await nav.getByText("Inicio", { exact: true }).click();
+	const habit = page.getByTitle("Meditar 2026-03-17");
+	await habit.click();
+	await expect(habit).toHaveAttribute("aria-pressed", "true");
+	await page.getByText("Iniciar", { exact: true }).click();
+	await page.clock.setFixedTime(new Date("2026-03-17T08:25:00Z"));
+	await page.reload();
+	await page.getByTitle("Registrar", { exact: true }).click();
+	await nav.getByText("Estadísticas").click();
+	await expect(page.locator("main")).toContainText("25 min");
+	await nav.getByText("Configuración").click();
+	const download = page.waitForEvent("download");
+	await page.getByText("Exportar copia").click();
+	expect((await download).suggestedFilename()).toBe("lifeos.json");
+	await page.getByLabel("Idioma / Language").selectOption("1");
+	await page.getByLabel(/^Tema/).selectOption("dark");
+	await page.getByText("Guardar", { exact: true }).click();
+	await page.reload();
+	await expect(page.locator(".shell")).toHaveClass(/dark/);
+	await nav.getByText("Home", { exact: true }).click();
+	await page.screenshot({ path: "test-results/dark.png" });
+});
+test("mobile capture and trash restore", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 680 });
+	await page.locator(".mobilebar .primary").click();
+	await page.getByLabel("Título").fill("Registro de prueba");
+	await page.getByText("Guardar", { exact: true }).click();
+	await page.locator(".mobilebar").getByText("Tareas").click();
+	await page.getByText("Registro de prueba").click();
+	await page.getByTitle("Papelera").click();
+	await expect(page.locator("main")).not.toContainText("Registro de prueba");
+	await page.getByTitle("Deshacer").click();
+	await expect(page.locator("main")).toContainText("Registro de prueba");
+});
+test("guided setup, week preview and template application", async ({
+	page,
+}) => {
+	await page.locator("aside").getByText("Configuración").click();
+	await page.getByText("Configuración guiada").click();
+	await page.getByLabel("Nombre").fill("Sam");
+	for (let j = 0; j < 3; j++)
+		await page.getByText("Continuar", { exact: true }).click();
+	await page.locator("dialog input").fill("Learn to paint");
+	await page.getByText("Continuar", { exact: true }).click();
+	await page.getByText("Finalizar").click();
+	await expect(page.locator(".hero")).toContainText("Sam");
+	await page.getByText("Organizar mi día").click();
+	await page.locator("dialog select").selectOption("7");
+	await page.getByText("Reorganizar lo que queda del día").click();
+	await page.getByText("Aplicar plan").click();
+	await page.locator("aside").getByText("Más módulos").click();
+	await page.locator("main").getByText("Plantillas").click();
+	await page.getByText("Añadir biblioteca").click();
+	await page.getByText("Inicio del día", { exact: false }).first().click();
+	await page.getByText("Crear una tarea por línea").click();
+	await expect(page.locator("main")).toContainText("Mirar la agenda");
+});

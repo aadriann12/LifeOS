@@ -1,0 +1,150 @@
+import { test, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import {
+	make,
+	settings,
+	schema,
+	occurs,
+	shift,
+	elapsed,
+	type Item,
+} from "../lib/model";
+import { plan, score } from "../lib/planner";
+import { parse } from "../lib/capture";
+const date = "2026-03-17";
+const prefs = settings.parse({ start: "09:00", end: "11:00" });
+const task = (props: Partial<Item> = {}) =>
+	make("task", "Read", { date, ...props });
+test("date-only recurrence skips missing days", () => {
+	expect(shift("2024-02-28", 1)).toBe("2024-02-29");
+	const i = task({ date: "2024-01-31", repeat: "monthly" });
+	expect(occurs(i, "2024-02-29")).toBe(false);
+	expect(occurs(i, "2024-03-31")).toBe(true);
+});
+test("dependency cycle and duplicate IDs rejected", () => {
+	const a = task(),
+		b = task({ depends: a.id });
+	for (const items of [
+		[a, a],
+		[{ ...a, depends: b.id }, b],
+	])
+		expect(schema.safeParse({ prefs, items }).success).toBe(false);
+});
+test("order by feasibility, protect busy intervals and buffer", () => {
+	const a = task(),
+		b = task({ priority: 4, depends: a.id }),
+		c = task({ priority: 0, duration: 20 });
+	const event = make("event", "Meeting", { date, time: "09:00", duration: 30 });
+	const result = plan({ prefs, items: [b, a, c, event] }, date, 0);
+	expect(result.blocks.map((i) => i.time)).toEqual(["09:30", "10:05"]);
+	expect(result.missed).toEqual([c]);
+	expect(score(b, date)).toBeGreaterThan(score(a, date));
+});
+test("midnight overflow, overdue and unavailable days", () => {
+	const night = make("event", "Night", {
+		date: shift(date, -1),
+		time: "23:30",
+		duration: 90,
+	});
+	const result = plan(
+		{
+			prefs: { ...prefs, start: "00:00" },
+			items: [night, task(), task({ due: "2025-02-01" })],
+		},
+		date,
+		0,
+	);
+	expect(result.blocks[0].time).toBe("01:00");
+	expect(result.missed).toHaveLength(1);
+	expect(
+		plan(
+			{ prefs: { ...prefs, zone: "Europe/Madrid" }, items: [task()] },
+			"2026-03-29",
+			0,
+		).blocks,
+	).toHaveLength(0);
+});
+test("capture examples", () => {
+	expect(parse("Comprar comida mañana a las 18:00", date)).toMatchObject({
+		title: "Comprar comida",
+		date: "2026-03-18",
+		time: "18:00",
+	});
+	expect(
+		parse("Estudiar inglés todos los lunes durante 30 minutos", date),
+	).toMatchObject({ duration: 30, repeat: "weekly", date: "2026-03-23" });
+	expect(
+		parse("Entregar proyecto el viernes prioridad alta", date),
+	).toMatchObject({ priority: 3, date: "2026-03-20" });
+	expect(parse("Reunión el día 15 a las 10:30", date)).toMatchObject({
+		date: "2026-04-15",
+		time: "10:30",
+	});
+	expect(parse("Leer 20 minutos cada noche", date)).toMatchObject({
+		duration: 20,
+		repeat: "daily",
+	});
+	expect(parse("Pagar internet el último día de cada mes", date)).toMatchObject(
+		{ date: "2026-03-31", repeat: "last" },
+	);
+});
+test("elapsed survives sleep and pause", () => {
+	expect(elapsed(100, 300, 5100)).toBe(5300);
+	expect(elapsed(0, 300, 5100)).toBe(300);
+});
+test("large mixed snapshot validation", () => {
+	const items = [
+		...Array.from({ length: 10000 }, () => task()),
+		...Array.from({ length: 1000 }, () => make("note", "Note")),
+		...Array.from({ length: 365 }, (_, j) =>
+			make("event", "Day", { date: shift(date, j) }),
+		),
+		make("habit", "Habit", {
+			logs: Array.from({ length: 1460 }, (_, j) => shift(date, -j)),
+		}),
+	];
+	expect(schema.parse({ prefs, items }).items).toHaveLength(11366);
+	expect(
+		schema.parse({ prefs, items: items.slice(0, 1000) }).items,
+	).toHaveLength(1000);
+});
+test("Postgres owner policies, stale writes and cascade", async () => {
+	const db = new PGlite();
+	const a = crypto.randomUUID(),
+		b = crypto.randomUUID();
+	await db.exec(`create role anon;create role authenticated;create schema auth;
+ create table auth.users(id uuid primary key);
+ insert into auth.users values ('${a}'),('${b}');
+ create function auth.uid() returns uuid language sql stable as $$ select current_setting('request.uid')::uuid $$;
+ grant usage on schema auth to authenticated;`);
+	await db.exec(readFileSync("supabase/001.sql", "utf8"));
+	const login = (id: string) =>
+		db.exec(`set role authenticated;set request.uid='${id}'`);
+	const write = async (expected: number) =>
+		(
+			await db.query("select public.save_workspace($1,$2::jsonb) as rev", [
+				expected,
+				JSON.stringify({ prefs, items: [task()] }),
+			])
+		).rows[0];
+	await login(a);
+	expect(await write(0)).toEqual({ rev: 1 });
+	expect(await write(1)).toEqual({ rev: 2 });
+	expect(await write(1)).toEqual({ rev: null });
+	await login(b);
+	expect((await db.query("select * from public.entries")).rows).toHaveLength(0);
+	expect((await db.query("select public.workspace() as data")).rows[0]).toEqual(
+		{ data: null },
+	);
+	await expect(db.exec("delete from public.entries")).rejects.toThrow();
+	expect(await write(0)).toEqual({ rev: 1 });
+	expect((await db.query("select owner from public.entries")).rows).toEqual([
+		{ owner: b },
+	]);
+	await db.exec(`reset role;delete from auth.users where id='${b}'`);
+	expect((await db.query("select owner from public.entries")).rows).toEqual([
+		{ owner: a },
+	]);
+	await db.close();
+}, 30000);
