@@ -413,3 +413,66 @@ test.each(["email", "google"])(
 		}
 	},
 );
+
+import {
+	allowsAccountPage,
+	validCloudSettings,
+} from "../lib/auth-transport.mjs";
+test("account pages require HTTPS except loopback in development", () => {
+	expect(allowsAccountPage(new URL("https://example.invalid"), false)).toBe(
+		true,
+	);
+	for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+		const local = new URL("http://" + host + ":3000");
+		expect(allowsAccountPage(local, true)).toBe(true);
+		expect(allowsAccountPage(local, false)).toBe(false);
+	}
+	expect(
+		allowsAccountPage(new URL("http://localhost.example.invalid"), true),
+	).toBe(false);
+});
+
+test("only HTTPS origins and modern publishable keys are allowed", () => {
+	const origin = "https://example.invalid";
+	const key = "sb_publishable_fixture";
+	expect(validCloudSettings(origin, key)).toBe(true);
+	expect(validCloudSettings(origin + "/", key)).toBe(true);
+	for (const value of [
+		undefined,
+		"invalid",
+		"http://example.invalid",
+		"https://user@example.invalid",
+		origin + "/path",
+		origin + "?query",
+		origin + "#fragment",
+	]) {
+		expect(validCloudSettings(value, key)).toBe(false);
+	}
+	for (const value of [
+		undefined,
+		"private",
+		"sb_publishable_",
+		"legacy.jwt.fixture",
+	]) {
+		expect(validCloudSettings(origin, value)).toBe(false);
+	}
+});
+
+test("an insecure endpoint cannot receive the user's bearer token", async () => {
+	const fetchSpy = vi.fn();
+	vi.stubGlobal("fetch", fetchSpy);
+	vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://example.invalid");
+	vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture");
+	try {
+		const response = await loadWorkspace(
+			new Request("https://example.invalid/api/data", {
+				headers: { authorization: "Bearer synthetic" },
+			}),
+		);
+		expect(response.status).toBe(503);
+		expect(fetchSpy).not.toHaveBeenCalled();
+	} finally {
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+	}
+});
