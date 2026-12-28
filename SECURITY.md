@@ -13,3 +13,11 @@ Next.js renders account pages dynamically with a fresh CSP nonce. Browser connec
 A visible online workspace checks the active session every two minutes, on return to the tab and after reconnecting. A rejected session clears the workspace. Temporary network failures can leave previously loaded information on screen. Every server read and write still requires authorization.
 
 The security advisor flags three authenticated security-definer functions. Review their fixed search paths, session checks and owner binding after every migration. The private rate-limit table is restricted through schema and table grants. Check Auth password settings separately from the browser form. Supabase's leaked-password protection requires Pro or higher.
+
+## Login transport
+
+Serve the app over HTTPS at the edge, redirect HTTP to HTTPS and enable HSTS. A client check alone cannot protect a page delivered over untrusted HTTP. Verify certificates on both the application and Supabase domains. The browser only enables accounts over HTTPS in production. Development allows HTTP on localhost, 127.0.0.1 and IPv6 loopback for the app. The Supabase endpoint always requires HTTPS.
+
+The Supabase SDK submits credentials directly to Supabase Auth inside the TLS connection. LifeOS does not store passwords in its workspace or forward them via the data API. [Supabase Auth stores salted bcrypt hashes](https://supabase.com/docs/guides/auth/password-security). TLS protects traffic in transit. It does not prevent phishing, account takeover on a compromised device or theft of browser session tokens. Use unique passwords, enable email confirmation, configure provider rate limits and protect developer accounts with MFA.
+
+The build accepts an empty pair for a demo, or an HTTPS origin and a modern public key. Validation checks syntax only. Verify the origin against the project dashboard and restrict deployment configuration access. Never put secrets in public environment variables. Rotate any credentials accidentally exposed even if a build failed.
