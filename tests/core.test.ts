@@ -357,3 +357,59 @@ test("nested time totals and overnight overlap", () => {
 	expect(overlaps(a, { ...b, time: "00:25" })).toBe(false);
 	expect(timeTotals([project, work, a, b]).get(project.id)).toBe(30);
 });
+
+import { vi } from "vitest";
+import { GET as loadWorkspace } from "../app/api/data/route";
+
+test.each(["email", "google"])(
+	"workspace authenticates %s with a single bearer value",
+	async (provider) => {
+		vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.invalid");
+		vi.stubEnv(
+			"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+			"sb_publishable_fixture",
+		);
+		const authorization = "Bearer synthetic";
+		const calls: Array<[string, string | null]> = [];
+		const snapshot = { revision: 1, items: [], prefs: {} };
+		vi.stubGlobal(
+			"fetch",
+			async (input: RequestInfo | URL, init?: RequestInit) => {
+				const request = new Request(input, init);
+				const path = new URL(request.url).pathname;
+				const header = request.headers.get("authorization");
+				calls.push([path, header]);
+				if (header !== authorization)
+					return Response.json({ message: "Invalid session" }, { status: 401 });
+				if (path === "/auth/v1/user")
+					return Response.json({
+						id: crypto.randomUUID(),
+						app_metadata: { provider },
+						email_confirmed_at: "2026-01-01T00:00:00Z",
+					});
+				if (path === "/rest/v1/rpc/has_active_session")
+					return Response.json(true);
+				return Response.json(snapshot);
+			},
+		);
+		try {
+			const response = await loadWorkspace(
+				new Request("https://example.invalid/api/data", {
+					headers: { authorization },
+				}),
+			);
+			expect(calls).toEqual(
+				[
+					"/auth/v1/user",
+					"/rest/v1/rpc/has_active_session",
+					"/rest/v1/rpc/workspace",
+				].map((path) => [path, authorization]),
+			);
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual(snapshot);
+		} finally {
+			vi.unstubAllGlobals();
+			vi.unstubAllEnvs();
+		}
+	},
+);

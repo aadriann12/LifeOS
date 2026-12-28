@@ -7,7 +7,8 @@ export async function GET(req: Request) {
 	const authorization = req.headers.get("authorization");
 	if (!url || !key || !authorization?.startsWith("Bearer ")) return fail(401);
 	const db = createClient(url, key, {
-		global: { headers: { authorization } },
+		// Match the SDK key exactly so getUser replaces the header instead of appending a second value.
+		global: { headers: { Authorization: authorization } },
 		auth: { persistSession: false, autoRefreshToken: false },
 	});
 	const {

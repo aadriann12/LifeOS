@@ -158,3 +158,4 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 - 01b update: email signup, login and password recovery added. Verified the hosted migration with rolled-back synthetic sessions for confirmed, unconfirmed and unrelated accounts. Local checks passed (17 Vitest, 20 Chromium). Mail delivery and the owner’s first login remain pending.
 - 01b security review: added per-response CSP nonces and visible-tab session revalidation. Checked hosted role grants and RLS on profiles and entries. See SECURITY.md for residual risks and provider requirements.
+- 01b: reproduced the duplicated bearer value on the Supabase Auth user lookup with both email and Google. Matching the SDK header key fixes the regression. Both tests verify the single authorization value through Auth, session validation and workspace loading with a simulated HTTP transport. Live sign-in remains an owner check.
