@@ -1,3 +1,4 @@
+import { validCloudSettings } from "../../../lib/auth-transport.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { schema } from "../../../lib/model";
 export async function GET(req: Request) {
@@ -6,6 +7,7 @@ export async function GET(req: Request) {
 		key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 	const authorization = req.headers.get("authorization");
 	if (!url || !key || !authorization?.startsWith("Bearer ")) return fail(401);
+	if (!validCloudSettings(url, key)) return fail(503);
 	const db = createClient(url, key, {
 		// Match the SDK key exactly so getUser replaces the header instead of appending a second value.
 		global: { headers: { Authorization: authorization } },

@@ -1,3 +1,11 @@
+import { validCloudSettings } from "./lib/auth-transport.mjs";
+
+const endpoint = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if ((endpoint || key) && !validCloudSettings(endpoint, key)) {
+ throw new Error("LifeOS requires an HTTPS Supabase origin and a publishable key. Leave both unset for the local demo.");
+}
+
 export default {
 	experimental: { useTypeScriptCli: false },
 	devIndicators: false,

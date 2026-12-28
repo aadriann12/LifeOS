@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { get, update } from "idb-keyval";
-import { cloud, recovering } from "./cloud";
+import { blockedTransport, cloud, recovering } from "./cloud";
 import { type Data, schema, settings } from "./model";
 import { demo } from "./demo";
 const key = "lifeos:demo:1";
@@ -69,6 +69,11 @@ export function useWorkspace() {
 		const real = location.pathname === "/access";
 		mode(real);
 		async function load() {
+			if (
+				blockedTransport &&
+				(real || !new URLSearchParams(location.search).has("demo"))
+			)
+				throw Error("El acceso requiere HTTPS / Sign-in requires HTTPS");
 			if (!real) {
 				if (
 					cloud &&

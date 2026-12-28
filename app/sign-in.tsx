@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Eye, EyeOff, Mail, LockKeyhole, ArrowRight } from "lucide-react";
-import { cloud } from "../lib/cloud";
+import { blockedTransport, cloud } from "../lib/cloud";
 
 const headings = {
 	login: "Iniciar sesión",
@@ -117,7 +117,10 @@ export function SignIn({ recovery = false }: { recovery?: boolean }) {
 			fail("No se pudo conectar con Google. Vuelve a intentarlo.");
 		}
 	}
-	if (!cloud) return <p>El acceso privado requiere configurar Supabase.</p>;
+	if (blockedTransport && ready)
+		return <p role="alert">Acceso bloqueado. Abre LifeOS mediante HTTPS.</p>;
+	if (!cloud && !blockedTransport)
+		return <p>El acceso privado requiere configurar Supabase.</p>;
 	return (
 		<section className="authPanel" aria-label="Cuenta personal">
 			<h2 ref={heading} tabIndex={-1}>
