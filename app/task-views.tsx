@@ -71,7 +71,7 @@ export function TaskViews({
 	}
 	return (
 		<>
-			<header>
+			<header className="taskFilters">
 				<select
 					aria-label={t("Vista", "View")}
 					value={mode}

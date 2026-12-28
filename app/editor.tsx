@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { kinds, type Item } from "../lib/model";
 import { parse } from "../lib/capture";
 import { nav, type Translate } from "../lib/navigation";
-import { Trash2, Copy, ArrowRight, Download } from "lucide-react";
+import {
+	Trash2,
+	Copy,
+	ArrowRight,
+	Download,
+	CalendarDays,
+	Sunrise,
+	SlidersHorizontal,
+} from "lucide-react";
 import { download } from "./ui";
 import dynamic from "next/dynamic";
 const Note = dynamic(() => import("./note"), { loading: () => <progress /> });
@@ -28,6 +36,7 @@ export function Editor({
 	const [i, set] = useState(initial),
 		[raw, type] = useState(initial.title),
 		[preview, interpret] = useState(false);
+	const [expanded, expand] = useState(false);
 	const stored = items.find((x) => x.id === initial.id);
 	const editing = !!stored;
 	const related = items.filter((x) => x.parent === i.id && x.state !== "trash");
@@ -58,10 +67,15 @@ export function Editor({
 			clearTimeout(handle);
 		};
 	}, [i, stored, t]);
-	const patch = (props: Partial<Item>) => set({ ...i, ...props });
+	const overrides = useRef<Partial<Item>>({});
+	const patch = (props: Partial<Item>) => {
+		if (!editing && !preview) Object.assign(overrides.current, props);
+		set({ ...i, ...props });
+	};
 	const task = i.kind === "task",
 		money = i.kind === "money",
 		goal = i.kind === "goal";
+	const quick = task && !editing;
 	const timed = [
 		"task",
 		"event",
@@ -111,6 +125,7 @@ export function Editor({
 	);
 	return (
 		<form
+			className="editor"
 			onSubmit={(e) => {
 				e.preventDefault();
 				submit({
@@ -148,165 +163,204 @@ export function Editor({
 						const s = e.target.value;
 						type(s);
 						if (!editing && task && !preview)
-							set({ ...initial, kind: i.kind, ...parse(s, today) });
+							set({
+								...initial,
+								kind: i.kind,
+								...parse(s, today),
+								...overrides.current,
+							});
 						else patch({ title: s });
 					}}
 				/>
 			</label>
 			{!editing && task && raw && (
-				<small>
+				<small className="interpretation">
 					↳ {i.title} · {i.date} {i.time} · {i.duration} min
 				</small>
 			)}
-			<div className="fields">
-				{!["note", "idea", "area", "template"].includes(i.kind) &&
-					field("date", t("Fecha", "Date"), "date")}
-				{timed && field("time", t("Hora", "Time"), "time")}
-				{timed && field("duration", t("Minutos", "Minutes"), "number")}
-				{(task || goal || i.kind === "project") &&
-					field("due", t("Fecha límite", "Due date"), "date")}
-				{task && (
-					<label>
-						{t("Prioridad", "Priority")}
-						<select
-							value={i.priority}
-							onChange={(e) => patch({ priority: +e.target.value })}
+			{quick && (
+				<div className="mobile quickOptions">
+					{[today, shift(today, 1)].map((d, j) => (
+						<button
+							type="button"
+							key={d}
+							aria-pressed={i.date === d}
+							onClick={() => patch({ date: d })}
 						>
-							{[
-								t("Ninguna", "None"),
-								t("Baja", "Low"),
-								t("Media", "Medium"),
-								t("Alta", "High"),
-								t("Urgente", "Urgent"),
-							].map((s, j) => (
-								<option value={j} key={s}>
-									{s}
-								</option>
-							))}
-						</select>
-					</label>
-				)}
-				{timed && (
-					<label>
-						{t("Repetir", "Repeat")}
-						<select
-							value={i.repeat}
-							onChange={(e) =>
-								patch({ repeat: e.target.value as Item["repeat"] })
-							}
-						>
-							{["none", "daily", "weekly", "monthly", "last"].map((k, j) => (
-								<option value={k} key={k}>
-									{t(
-										["Nunca", "Cada día", "Semanal", "Mensual", "Fin de mes"][
-											j
-										],
-										k,
-									)}
-								</option>
-							))}
-						</select>
-					</label>
-				)}
-				{task && (
-					<>
+							{j === 0 ? <CalendarDays size={16} /> : <Sunrise size={16} />}
+							{j === 0 ? t("Hoy", "Today") : t("Mañana", "Tomorrow")}
+						</button>
+					))}
+					<button
+						type="button"
+						aria-controls="editorDetails"
+						aria-expanded={expanded}
+						onClick={() => expand(!expanded)}
+					>
+						<SlidersHorizontal size={16} />
+						{t("Detalles", "Details")}
+					</button>
+				</div>
+			)}
+			<div
+				id="editorDetails"
+				className={quick && !expanded ? "collapsedDetails" : "editorDetails"}
+				onInvalidCapture={() => expand(true)}
+			>
+				<div className="fields">
+					{!["note", "idea", "area", "template"].includes(i.kind) &&
+						field("date", t("Fecha", "Date"), "date")}
+					{timed && field("time", t("Hora", "Time"), "time")}
+					{timed && field("duration", t("Minutos", "Minutes"), "number")}
+					{(task || goal || i.kind === "project") &&
+						field("due", t("Fecha límite", "Due date"), "date")}
+					{task && (
 						<label>
-							{t("Energía necesaria", "Energy needed")}
+							{t("Prioridad", "Priority")}
 							<select
-								value={i.energy}
-								onChange={(e) => patch({ energy: +e.target.value })}
+								value={i.priority}
+								onChange={(e) => patch({ priority: +e.target.value })}
 							>
-								{[1, 2, 3].map((n) => (
-									<option key={n}>{n}</option>
+								{[
+									t("Ninguna", "None"),
+									t("Baja", "Low"),
+									t("Media", "Medium"),
+									t("Alta", "High"),
+									t("Urgente", "Urgent"),
+								].map((s, j) => (
+									<option value={j} key={s}>
+										{s}
+									</option>
 								))}
 							</select>
 						</label>
-						{field("place", t("Lugar", "Place"))}
-					</>
-				)}
-				{field("label", t("Categoría", "Category"))}
-				{goal && field("target", t("Meta", "Target"), "number")}
-				{(money || goal) &&
-					field(
-						"value",
-						money ? t("Céntimos (+/−)", "Cents (+/−)") : t("Actual", "Current"),
-						"number",
 					)}
-				<label>
-					{t("Estado", "Status")}
-					<select
-						value={i.state}
-						onChange={(e) => patch({ state: e.target.value as Item["state"] })}
-					>
-						{["open", "doing", "done", "paused", "inbox", "trash"].map(
-							(s, j) => (
-								<option key={s} value={s}>
-									{t(
-										[
-											"Pendiente",
-											"En progreso",
-											"Completada",
-											"Pausada",
-											"Bandeja",
-											"Papelera",
-										][j],
-										s,
-									)}
-								</option>
-							),
-						)}
-					</select>
-				</label>
-				{(
-					["parent", ...(task ? ["depends"] : [])] as ("parent" | "depends")[]
-				).map((key) => (
-					<label key={key}>
-						{key === "parent"
-							? t("Vincular a", "Link to")
-							: t("Depende de", "Depends on")}
-						<select
-							value={i[key]}
-							onChange={(e) => patch({ [key]: e.target.value })}
-						>
-							<option value="">—</option>
-							{items
-								.filter(
-									(x) =>
-										x.id !== i.id &&
-										x.state !== "trash" &&
-										(key === "parent" || x.kind === "task"),
-								)
-								.map((x) => (
-									<option key={x.id} value={x.id}>
-										{x.title}
+					{timed && (
+						<label>
+							{t("Repetir", "Repeat")}
+							<select
+								value={i.repeat}
+								onChange={(e) =>
+									patch({ repeat: e.target.value as Item["repeat"] })
+								}
+							>
+								{["none", "daily", "weekly", "monthly", "last"].map((k, j) => (
+									<option value={k} key={k}>
+										{t(
+											["Nunca", "Cada día", "Semanal", "Mensual", "Fin de mes"][
+												j
+											],
+											k,
+										)}
 									</option>
 								))}
+							</select>
+						</label>
+					)}
+					{task && (
+						<>
+							<label>
+								{t("Energía necesaria", "Energy needed")}
+								<select
+									value={i.energy}
+									onChange={(e) => patch({ energy: +e.target.value })}
+								>
+									{[1, 2, 3].map((n) => (
+										<option key={n}>{n}</option>
+									))}
+								</select>
+							</label>
+							{field("place", t("Lugar", "Place"))}
+						</>
+					)}
+					{field("label", t("Categoría", "Category"))}
+					{goal && field("target", t("Meta", "Target"), "number")}
+					{(money || goal) &&
+						field(
+							"value",
+							money
+								? t("Céntimos (+/−)", "Cents (+/−)")
+								: t("Actual", "Current"),
+							"number",
+						)}
+					<label>
+						{t("Estado", "Status")}
+						<select
+							value={i.state}
+							onChange={(e) =>
+								patch({ state: e.target.value as Item["state"] })
+							}
+						>
+							{["open", "doing", "done", "paused", "inbox", "trash"].map(
+								(s, j) => (
+									<option key={s} value={s}>
+										{t(
+											[
+												"Pendiente",
+												"En progreso",
+												"Completada",
+												"Pausada",
+												"Bandeja",
+												"Papelera",
+											][j],
+											s,
+										)}
+									</option>
+								),
+							)}
 						</select>
 					</label>
-				))}
+					{(
+						["parent", ...(task ? ["depends"] : [])] as ("parent" | "depends")[]
+					).map((key) => (
+						<label key={key}>
+							{key === "parent"
+								? t("Vincular a", "Link to")
+								: t("Depende de", "Depends on")}
+							<select
+								value={i[key]}
+								onChange={(e) => patch({ [key]: e.target.value })}
+							>
+								<option value="">—</option>
+								{items
+									.filter(
+										(x) =>
+											x.id !== i.id &&
+											x.state !== "trash" &&
+											(key === "parent" || x.kind === "task"),
+									)
+									.map((x) => (
+										<option key={x.id} value={x.id}>
+											{x.title}
+										</option>
+									))}
+							</select>
+						</label>
+					))}
+				</div>
+				{i.kind === "note" ? (
+					<>
+						<Note
+							i={i}
+							t={t}
+							patch={patch}
+							convert={(text) => convert(i, text)}
+						/>
+						<small role="status">{status}</small>
+					</>
+				) : (
+					<label>
+						{i.kind === "routine"
+							? t("Un paso por línea", "One step per line")
+							: t("Descripción", "Description")}
+						<textarea
+							rows={3}
+							value={i.body}
+							onChange={(e) => patch({ body: e.target.value })}
+						/>
+					</label>
+				)}
 			</div>
-			{i.kind === "note" ? (
-				<>
-					<Note
-						i={i}
-						t={t}
-						patch={patch}
-						convert={(text) => convert(i, text)}
-					/>
-					<small role="status">{status}</small>
-				</>
-			) : (
-				<label>
-					{i.kind === "routine"
-						? t("Un paso por línea", "One step per line")
-						: t("Descripción", "Description")}
-					<textarea
-						rows={3}
-						value={i.body}
-						onChange={(e) => patch({ body: e.target.value })}
-					/>
-				</label>
-			)}
 			{!!related.length && (
 				<details>
 					<summary>
@@ -353,7 +407,7 @@ export function Editor({
 					{t("Crear una tarea por línea", "Create a task per line")}
 				</button>
 			)}
-			<div className="row">
+			<div className="row editorActions">
 				{editing && (
 					<>
 						<button

@@ -403,3 +403,58 @@ test("private page uses fresh nonces and forbids framing", async ({
 	}
 	expect(nonces.size).toBe(3);
 });
+
+test("mobile quick capture preserves an explicit day and opens details on demand", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	const nav = page.locator(".mobilebar");
+	const sheet = page.getByRole("dialog");
+	await nav.locator(".primary").click();
+	await expect(sheet.locator("#editorDetails")).toBeHidden();
+	await sheet.getByRole("button", { name: "Mañana" }).click();
+	await sheet.getByLabel("Título").fill("Revisar propuestas a las 16:00");
+	await expect(sheet.getByRole("button", { name: "Mañana" })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await sheet.getByRole("button", { name: "Detalles" }).click();
+	await expect(sheet.getByLabel("Fecha", { exact: true })).toHaveValue(
+		"2026-03-18",
+	);
+	await expect(sheet.getByLabel("Hora", { exact: true })).toHaveValue("16:00");
+	const save = sheet.getByRole("button", { name: "Guardar" });
+	await expect(save).toBeInViewport({ ratio: 1 });
+	await save.click();
+	await expect(sheet).toHaveCount(0);
+	await page.reload();
+	await nav.getByText("Calendario").click();
+	await expect(page.locator(".dayStrip button")).toHaveCount(7);
+	await page.locator(".dayStrip button").nth(2).click();
+	await expect(page.locator("main")).toContainText("Revisar propuestas");
+	await nav.locator(".primary").click();
+	await expect(sheet.getByLabel("Tipo", { exact: true })).toHaveValue("event");
+	await expect(sheet.getByLabel("Fecha", { exact: true })).toHaveValue(
+		"2026-03-18",
+	);
+	expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test("mobile welcome and demo are reachable in both themes", async ({
+	page,
+}) => {
+	await page.goto("/about");
+	for (const colorScheme of ["light", "dark"] as const) {
+		await page.emulateMedia({ colorScheme });
+		for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
+			await page.setViewportSize({ width, height: 720 });
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth),
+			).toBe(width);
+		}
+	}
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole("link", { name: "Probar sin cuenta" }).click();
+	await expect(page.locator(".hero")).toBeVisible();
+});

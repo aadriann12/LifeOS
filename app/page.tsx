@@ -12,7 +12,6 @@ import {
 	Clock3,
 	Check,
 	Undo2,
-	Menu,
 	Droplets,
 	BookOpen,
 	Footprints,
@@ -67,7 +66,7 @@ export default function App() {
 	const store = useWorkspace();
 	if (store.recovery)
 		return (
-			<main className="about">
+			<main className="about auto">
 				<SignIn recovery />
 			</main>
 		);
@@ -140,6 +139,7 @@ function Workspace({
 			return;
 		}
 		go(k);
+		window.scrollTo(0, 0);
 		close();
 
 		more(50);
@@ -239,6 +239,7 @@ function Workspace({
 				type="button"
 				key={k}
 				className={page === k ? "active" : ""}
+				aria-current={page === k ? "page" : undefined}
 				title={name(k)}
 				onClick={() => visit(k)}
 			>
@@ -287,7 +288,7 @@ function Workspace({
 					: null;
 		return (
 			<fieldset
-				className="entry"
+				className={i.kind === "task" ? "entry taskRow" : "entry"}
 				key={i.id}
 				draggable
 				onDragStart={(e) => e.dataTransfer.setData("text/plain", i.id)}
@@ -358,22 +359,28 @@ function Workspace({
 						</small>
 					)}
 				</button>
-				{i.label && (
-					<span
-						className={
-							"chip c" +
-							(["Trabajo", "Personal", "Estudios", "Salud"].indexOf(i.label) +
-								1)
-						}
-					>
-						{i.label}
+				{(i.label || i.kind === "task" || i.kind === "session") && (
+					<span className="entryMeta">
+						{i.label && (
+							<span
+								className={
+									"chip c" +
+									(["Trabajo", "Personal", "Estudios", "Salud"].indexOf(
+										i.label,
+									) +
+										1)
+								}
+							>
+								{i.label}
+							</span>
+						)}
+						{["task", "session"].includes(i.kind) && (
+							<small className="duration">
+								<Clock3 size={14} />
+								{i.duration === 60 ? "1 h" : i.duration + " min"}
+							</small>
+						)}
 					</span>
-				)}
-				{["task", "session"].includes(i.kind) && (
-					<small className="duration">
-						<Clock3 size={14} />
-						{i.duration === 60 ? "1 h" : i.duration + " min"}
-					</small>
 				)}
 				{i.kind === "task" && (
 					<Flag size={16} className={"flag f" + i.priority} />
@@ -429,7 +436,13 @@ function Workspace({
 					<ChevronRight size={16} />
 				</button>
 			</header>
-			<div className="progress">
+			<div
+				className="progress"
+				role="progressbar"
+				aria-label={t("Tareas completadas", "Completed tasks")}
+				aria-valuenow={done}
+				aria-valuemax={daily.length || 1}
+			>
 				<div style={{ width: (100 * done) / (daily.length || 1) + "%" }} />
 			</div>
 			{daily.length ? daily.slice(0, p.simple ? 3 : 4).map(row) : empty}
@@ -512,7 +525,11 @@ function Workspace({
 			<div className="habit">
 				<span />
 				{week.map((d) => (
-					<small key={d}>{weekday(d, true)[0].toUpperCase()}</small>
+					<small key={d} aria-current={d === today ? "date" : undefined}>
+						{d === today
+							? t("Hoy", "Today")
+							: weekday(d, true)[0].toUpperCase()}
+					</small>
 				))}
 			</div>
 			{!habits.length && empty}
@@ -801,11 +818,11 @@ function Workspace({
 				<div className="top">
 					<button
 						type="button"
-						className="mobile"
-						title="Menu"
-						onClick={() => open("menu")}
+						className="mobile wordmark"
+						onClick={() => visit("home")}
+						aria-label={"LifeOS · " + name("home")}
 					>
-						<Menu />
+						<img src="/icon.svg" width="30" alt="" /> LifeOS
 					</button>
 					<button
 						type="button"
@@ -990,19 +1007,28 @@ function Workspace({
 					)}
 				</main>
 			</div>
-			<nav className="mobilebar">
+			<nav
+				className="mobilebar"
+				aria-label={t("Navegación principal", "Main navigation")}
+			>
 				{link(p.shortcuts[0])}
 				{link(p.shortcuts[1])}
 				<button
 					type="button"
 					className="primary"
-					title={add}
-					onClick={() => create()}
+					title={page === "calendar" ? t("Añadir evento", "Add event") : add}
+					onClick={() =>
+						page === "calendar" ? create("event", day) : create()
+					}
 				>
 					<Plus />
 				</button>
 				{link(p.shortcuts[2])}
-				<button type="button" onClick={() => open("menu")}>
+				<button
+					type="button"
+					className={!p.shortcuts.some((k) => k === page) ? "active" : ""}
+					onClick={() => open("menu")}
+				>
 					<MoreHorizontal />
 					{t("Más", "More")}
 				</button>

@@ -1,6 +1,14 @@
 export const dynamic = "force-dynamic";
 import { GeistSans } from "geist/font/sans";
+import type { Viewport } from "next";
 import "./styles.css";
+import "./access.css";
+export const viewport: Viewport = {
+	width: "device-width",
+	initialScale: 1,
+	viewportFit: "cover",
+	interactiveWidget: "resizes-content",
+};
 export const metadata = {
 	title: "LifeOS · Espacio personal",
 	description: "Organiza tareas, hábitos y tiempo en un solo lugar.",

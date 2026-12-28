@@ -24,7 +24,12 @@ export function Calendar({
 	items: Item[];
 	render: (d: string) => ReactNode;
 }) {
-	const [view, change] = useState(2);
+	const [view, change] = useState(() =>
+		typeof window !== "undefined" &&
+		window.matchMedia("(max-width: 740px)").matches
+			? 0
+			: 2,
+	);
 	const date = new Date(day + "T12:00");
 	const fmt = (x: Date) => format(x, "yyyy-MM-dd");
 	const first = fmt(startOfWeek(date, { weekStartsOn: 1 }));
@@ -96,7 +101,7 @@ export function Calendar({
 		);
 	}
 	return (
-		<article>
+		<article className="calendar">
 			<header>
 				<button
 					type="button"
@@ -135,6 +140,32 @@ export function Calendar({
 					))}
 				</select>
 			</header>
+			{view === 0 && (
+				<div className="dayStrip">
+					{Array.from({ length: 7 }, (_, j) => shift(first, j)).map((d) => {
+						const current = new Date(d + "T12:00");
+						return (
+							<button
+								type="button"
+								key={d}
+								aria-pressed={d === day}
+								aria-current={d === today ? "date" : undefined}
+								aria-label={current.toLocaleDateString(t("es", "en"), {
+									dateStyle: "full",
+								})}
+								onClick={() => selectDay(d)}
+							>
+								<small>
+									{current
+										.toLocaleDateString(t("es", "en"), { weekday: "short" })
+										.slice(0, 2)}
+								</small>
+								{current.getDate()}
+							</button>
+						);
+					})}
+				</div>
+			)}
 			{view === 4 ? (
 				month(date.getMonth())
 			) : view === 5 ? (

@@ -1,0 +1,280 @@
+.about {
+	--accent: #574ade;
+	width: 100%;
+	max-width: none;
+	padding: 0;
+	font-size: 16px;
+}
+.welcome {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(370px, 430px);
+	align-items: center;
+	gap: 5vw;
+	min-height: min(940px, 100svh);
+	padding: max(42px, env(safe-area-inset-top)) max(6vw, (100vw - 1180px) / 2);
+	background:
+		linear-gradient(#eeedff 27%, #eeedffbe 42%, transparent 65%),
+		url(/lake.webp) 89% bottom / auto 76% no-repeat #eeedff;
+}
+.intro {
+	align-self: start;
+	color: #181939;
+}
+.intro .brand {
+	width: fit-content;
+	color: inherit;
+	min-height: 0;
+	padding: 0;
+	gap: 9px;
+}
+.intro h1 {
+	margin: clamp(52px, 12vh, 132px) 0 16px;
+	font-size: clamp(42px, 5vw, 76px);
+	letter-spacing: -0.055em;
+	line-height: 1.06;
+}
+.intro h1 span {
+	display: block;
+}
+.intro p {
+	max-width: 24em;
+	color: #44476a;
+	font-size: clamp(16px, 1.4vw, 20px);
+}
+.accountSheet,
+.about > .authPanel {
+	padding: 32px 32px 16px;
+	background: var(--card);
+	border-radius: 24px;
+	box-shadow: 0 16px 70px #17144420;
+}
+.about > .authPanel {
+	width: min(440px, 96%);
+	margin: auto;
+}
+.about:has(> .authPanel) {
+	display: grid;
+	padding-block: 36px;
+}
+.authPanel h2 {
+	margin-bottom: 22px;
+	font-size: 26px;
+	letter-spacing: -0.04em;
+}
+.authPanel fieldset {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+.authPanel label {
+	font-size: 14px;
+	font-weight: 550;
+}
+.authPanel input,
+.authPanel button {
+	min-height: 48px;
+	font-size: 16px;
+	border-radius: 12px;
+}
+.authPanel input {
+	padding-inline: 14px;
+	font-weight: 400;
+}
+.authPanel input::placeholder {
+	color: var(--sub);
+}
+.authPanel p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.55;
+}
+.authField {
+	display: flex;
+	position: relative;
+	align-items: center;
+	color: var(--sub);
+}
+.authField > svg {
+	position: absolute;
+	left: 14px;
+	pointer-events: none;
+}
+.authField input {
+	padding-left: 44px;
+	color: var(--ink);
+}
+.passwordField {
+	margin-top: -9px;
+}
+.passwordField input {
+	padding-right: 48px;
+}
+.passwordField button {
+	position: absolute;
+	right: 0;
+	width: 48px;
+}
+.authPanel .forgotLink,
+.registerLink button {
+	display: inline-flex;
+	min-height: 44px;
+	font-size: 14px;
+	color: var(--link);
+	font-weight: 600;
+	padding-inline: 4px;
+}
+.authPanel .forgotLink {
+	justify-self: end;
+	margin: -14px -4px -8px 0;
+	font-weight: 500;
+}
+.divider,
+.tryDemo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--sub);
+	font-size: 14px;
+	gap: 10px;
+}
+.divider {
+	margin-block: -4px;
+}
+.divider::before,
+.divider::after {
+	content: "";
+	height: 1px;
+	background: var(--line);
+	flex: 1;
+}
+.authPanel .registerLink {
+	text-align: center;
+	color: var(--sub);
+	margin-block: -4px 10px;
+}
+.tryDemo {
+	border-top: 1px solid var(--line);
+	padding-top: 8px;
+	min-height: 48px;
+	font-weight: 500;
+}
+.guide {
+	width: min(90%, 1024px);
+	margin: auto;
+	padding: clamp(40px, 6vw, 90px) 0 max(40px, env(safe-area-inset-bottom));
+}
+.guide h2 {
+	font-size: clamp(22px, 3vw, 34px);
+	letter-spacing: -0.04em;
+}
+.guide summary {
+	font-weight: 600;
+	padding-block: 10px;
+}
+.guide details {
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 6px;
+}
+.guide footer {
+	margin-top: 42px;
+	color: var(--sub);
+	font-size: 14px;
+}
+.shot {
+	width: 100%;
+	border-radius: 16px;
+	border: 1px solid var(--line);
+	margin: 14px 0 40px;
+}
+@media (max-width: 820px) {
+	.welcome {
+		display: block;
+		background: var(--card);
+		min-height: 0;
+		padding: 0;
+	}
+	.intro {
+		background:
+			linear-gradient(90deg, #edecffed, #eeedff91 42%, transparent 74%),
+			url(/lake.webp) 67% center / cover no-repeat;
+		padding: calc(22px + env(safe-area-inset-top))
+			max(6%, env(safe-area-inset-left)) 0;
+		min-height: calc(clamp(188px, 27svh, 256px) + env(safe-area-inset-top));
+	}
+	.intro .brand {
+		font-size: 22px;
+		gap: 7px;
+	}
+	.intro img {
+		width: 32px;
+	}
+	.intro h1 {
+		margin: clamp(20px, 3.8svh, 36px) 0 0;
+		font-size: clamp(30px, 8.5vw, 46px);
+	}
+	.intro p {
+		display: none;
+	}
+	.accountSheet {
+		position: relative;
+		border-radius: 26px 26px 0 0;
+		margin-top: -24px;
+		padding: 24px max(6%, calc((100% - 440px) / 2)) 14px;
+		box-shadow: 0 -6px 24px #15133a07;
+	}
+	.authPanel h2 {
+		font-size: 23px;
+		margin-bottom: 18px;
+	}
+	.authPanel fieldset {
+		gap: 14px;
+	}
+	.passwordField {
+		margin-top: -7px;
+	}
+	.authPanel .primary,
+	.authPanel .outline {
+		font-size: 15px;
+	}
+}
+@media (max-height: 700px) and (max-width: 820px) {
+	.intro {
+		min-height: calc(164px + env(safe-area-inset-top));
+		padding-top: calc(14px + env(safe-area-inset-top));
+	}
+	.intro h1 {
+		font-size: 28px;
+		margin-top: 14px;
+	}
+	.accountSheet {
+		padding-top: 16px;
+	}
+	.authPanel h2 {
+		margin-bottom: 12px;
+	}
+}
+@media (prefers-color-scheme: dark) {
+	.intro {
+		color: white;
+	}
+	.intro p {
+		color: #eeeefe;
+	}
+	.welcome {
+		background-image:
+			linear-gradient(#15152d 27%, #16143670 68%), url(/lake.webp);
+	}
+	.authPanel [role="alert"] {
+		color: #ff9797;
+	}
+	@media (max-width: 820px) {
+		.welcome {
+			background: var(--card);
+		}
+		.intro {
+			background-image:
+				linear-gradient(90deg, #181735f7, #181735ad 55%, #19173730),
+				url(/lake.webp);
+		}
+	}
+}
