@@ -1554,3 +1554,30 @@ aside nav button {
 .timer .row {
 	flex-wrap: wrap;
 }
+
+.day-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.hero .day-actions img {
+	width: clamp(52px, 17vw, 76px);
+	height: auto;
+}
+.guide-mascot {
+	float: right;
+	margin-left: 12px;
+}
+@media (min-width: 760px) {
+	.hero {
+		position: relative;
+		padding-right: 150px;
+	}
+	.hero .day-actions img {
+		position: absolute;
+		right: 24px;
+		bottom: 12px;
+		width: 120px;
+	}
+}

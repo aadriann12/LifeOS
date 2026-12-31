@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 export const metadata = {
 	title: "LifeOS · Espacio personal",
 	description: "Organiza tareas, hábitos y tiempo en un solo lugar.",
-	icons: { icon: "/icon.svg" },
+	icons: { icon: "/icon.svg", apple: "/small.png" },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
 	return (

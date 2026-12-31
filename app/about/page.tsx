@@ -25,6 +25,7 @@ export default function About() {
 				</div>
 			</div>
 			<div className="guide">
+				<img className="guide-mascot" src="/mascot/18-editar.png" width="88" height="88" alt="" />
 				<h2>De la idea al calendario</h2>
 				<p>
 					Escribe «Estudiar mañana a las 10:00», revisa la fecha y la duración y

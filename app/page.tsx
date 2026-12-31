@@ -592,6 +592,14 @@ function Workspace({
 			/>
 		</article>
 	);
+	const dayPose =
+		daily.length > 0 && done === daily.length
+			? "09-logro"
+			: date.getHours() >= 21 || date.getHours() < 6
+				? "08-descanso"
+				: date.getHours() < 12
+					? "01-saludo"
+					: "07-tareas";
 	const home = (
 		<>
 			<section className="hero">
@@ -618,7 +626,10 @@ function Workspace({
 					</b>{" "}
 					{t("para hoy.", "today.")}
 				</p>
-				{planButton}
+				<div className="day-actions">
+					{planButton}
+					<img src={`/mascot/${dayPose}.png`} width="112" height="112" alt="" />
+				</div>
 			</section>
 			<Dashboard
 				t={t}
