@@ -1,4 +1,4 @@
-const version = "lifeos-public-v2";
+const version = "lifeos-public-v3";
 const assets = ["/icon.svg", "/icon.png", "/lake.webp", "/offline.html"];
 self.addEventListener("install", (event) =>
 	event.waitUntil(
