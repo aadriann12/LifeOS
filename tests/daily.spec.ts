@@ -458,3 +458,100 @@ test("mobile welcome and demo are reachable in both themes", async ({
 	await page.getByRole("link", { name: "Probar sin cuenta" }).click();
 	await expect(page.locator(".hero")).toBeVisible();
 });
+
+test("weekly training and Today share the same dated checklist on mobile", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.getByText("Ver mi día", { exact: true }).click();
+	await expect(page.locator(".dailyPlan")).toContainText("Circuito de fuerza");
+	await page
+		.getByRole("button", { name: "Completar Entrenamiento", exact: true })
+		.click();
+	await expect(page.locator(".kind-workout .activityCheck")).toHaveAttribute(
+		"aria-pressed",
+		"true",
+	);
+	await page.reload();
+	await page.locator(".mobilebar").getByText("Calendario").click();
+	await page.getByRole("button", { name: "Semana", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Entrenamientos", exact: true })
+		.click();
+	await expect(page.locator(".dailyPlan")).toHaveCount(7);
+	await expect(page.locator(".activity:not(.kind-workout)")).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: "Completar Entrenamiento", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+	await page.locator(".dayStrip button").nth(2).click();
+	await page.locator(".planActions .text").click();
+	await expect(page.getByLabel("Tipo", { exact: true })).toHaveValue("workout");
+	await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(
+		"2026-03-18",
+	);
+	await page.getByLabel("Título").fill("Entreno de prueba");
+	await page.getByText("Guardar", { exact: true }).click();
+	await expect(page.locator(".dailyPlan")).toContainText("Entreno de prueba");
+	for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
+		await page.setViewportSize({ width, height: 800 });
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBe(width);
+	}
+});
+
+test("MCP advertises OAuth and restricts callback registration", async ({
+	request,
+}) => {
+	const response = await request.post("/mcp", {
+		data: { jsonrpc: "2.0", method: "initialize", id: 1 },
+	});
+	expect(response.status()).toBe(401);
+	expect(response.headers()["www-authenticate"]).toContain(
+		"oauth-protected-resource/mcp",
+	);
+	const metadata = await (
+		await request.get("/.well-known/oauth-protected-resource/mcp")
+	).json();
+	expect(metadata.scopes_supported).toEqual(["calendar.write"]);
+	const server = await (
+		await request.get("/.well-known/oauth-authorization-server")
+	).json();
+	expect(server.code_challenge_methods_supported).toEqual(["S256"]);
+	for (const [uri, status] of [
+		["https://chatgpt.com/connector_platform_oauth_redirect", 201],
+		["https://example.invalid", 400],
+	] as const) {
+		expect(
+			(
+				await request.post("/oauth/register", {
+					data: { redirect_uris: [uri] },
+				})
+			).status(),
+		).toBe(status);
+	}
+});
+
+test("mobile paste previews activities and skips duplicates before saving", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 320, height: 680 });
+	await page.locator(".mobilebar").getByText("Calendario").click();
+	await page.getByText("ChatGPT", { exact: true }).click();
+	const input = page.locator("dialog textarea");
+	await input.fill('{"activities":[{"kind":"journal"}]}');
+	await page.getByText("Revisar plan").click();
+	await expect(page.locator("dialog [role=status]")).toBeVisible();
+	const entry = {
+		kind: "workout",
+		date: "2026-03-17",
+		title: "Paseo de prueba",
+		duration: 40,
+	};
+	await input.fill(JSON.stringify({ activities: [entry, entry] }));
+	await page.getByText("Revisar plan").click();
+	await expect(page.locator("dialog")).toContainText("1 nueva · 1 duplicada");
+	await expect(page.locator("main")).not.toContainText(entry.title);
+	await page.getByText("Añadir al calendario").click();
+	await expect(page.locator("main").getByText(entry.title)).toHaveCount(1);
+});

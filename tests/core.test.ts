@@ -131,6 +131,12 @@ test("Postgres owner policies, stale writes and cascade", async () => {
 			"utf8",
 		),
 	);
+	await db.exec(
+		readFileSync(
+			"supabase/migrations/20261229000100_calendar_connector.sql",
+			"utf8",
+		),
+	);
 	const login = (id: string, session = id) =>
 		db.exec(
 			`set role authenticated; set request.provider='google';set request.uid='${id}';set request.session='${session}'`,
@@ -164,6 +170,80 @@ test("Postgres owner policies, stale writes and cascade", async () => {
 	expect((await db.query("select owner from public.entries")).rows).toEqual([
 		{ owner: b },
 	]);
+	const callback = "https://chatgpt.com/connector_platform_oauth_redirect";
+	const verifier = "v".repeat(64);
+	const challenge = Buffer.from(
+		await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+	).toString("base64url");
+	async function rpc<T>(sql: string, params: unknown[]) {
+		return (
+			await db.query<{ result: T }>(
+				"select public." + sql + " as result",
+				params,
+			)
+		).rows[0].result;
+	}
+	const code = await rpc<string>("calendar_consent($1,$2)", [
+		challenge,
+		callback,
+	]);
+	await db.exec("reset role; set role anon");
+	await expect(
+		db.exec("select * from lifeos_private.calendar_grants"),
+	).rejects.toThrow();
+	await expect(
+		db.exec("select public.calendar_consent(null,null)"),
+	).rejects.toThrow();
+	const exchange = (secret: string, proof: string, refresh = false) =>
+		rpc<{ access_token: string; refresh_token: string }>(
+			"calendar_exchange($1,$2,$3,$4)",
+			[secret, proof, callback, refresh],
+		);
+	expect(await exchange(code, "x".repeat(64))).toBeNull();
+	const tokens = await exchange(code, verifier);
+	expect(await exchange(code, verifier)).toBeNull();
+	const batch = [
+		{
+			kind: "workout",
+			title: "Mobility",
+			date,
+			time: "08:00",
+			duration: 20,
+			owner: a,
+		},
+	];
+	const append = (token: string, rows: unknown) =>
+		rpc("calendar_append($1,$2)", [token, JSON.stringify(rows)]);
+	expect(await append("invalid", batch)).toBeNull();
+	await expect(
+		append(tokens.access_token, [...batch, { ...batch[0], kind: "journal" }]),
+	).rejects.toThrow();
+	expect(await append(tokens.access_token, batch)).toBe(1);
+	expect(await append(tokens.access_token, batch)).toBe(0);
+	const rotated = await exchange(tokens.refresh_token, "", true);
+	expect(await exchange(tokens.refresh_token, "", true)).toBeNull();
+	expect(await append(tokens.access_token, batch)).toBeNull();
+	expect(await append(rotated.access_token, batch)).toBe(0);
+	await login(a);
+	expect(
+		(await db.query("select * from public.entries where kind='workout'")).rows,
+	).toHaveLength(0);
+	await login(b);
+	const connected = await rpc<{ revision: number; items: Item[] }>(
+		"workspace()",
+		[],
+	);
+	expect(connected.revision).toBe(2);
+	expect(
+		schema
+			.parse(connected)
+			.items.some((i) => i.kind === "workout" && i.title === "Mobility"),
+	).toBe(true);
+	expect(await write(1)).toEqual({ rev: null });
+	await db.exec("select public.calendar_consent(null,null)");
+	await db.exec("reset role; set role anon");
+	expect(await append(rotated.access_token, batch)).toBeNull();
+	await login(b);
 	const erase = async () =>
 		(await db.query("select public.erase_account('DELETE') as removed"))
 			.rows[0];
@@ -474,5 +554,98 @@ test("an insecure endpoint cannot receive the user's bearer token", async () => 
 	} finally {
 		vi.unstubAllGlobals();
 		vi.unstubAllEnvs();
+	}
+});
+import { dayItems, toggleActivity, finished } from "../lib/agenda";
+import { authorization, clientFor } from "../lib/connector";
+test("recurring workouts are checked independently by local day", () => {
+	const w = make("workout", "Mobility", { date, repeat: "weekly" });
+	const next = shift(date, 7);
+	const done = toggleActivity(w, date);
+	expect(dayItems([done], next)).toHaveLength(1);
+	expect(finished(done, date)).toBe(true);
+	expect(finished(done, next)).toBe(false);
+	expect(toggleActivity(done, date).logs).toEqual([]);
+});
+test("ChatGPT consent requires the registered callback, resource and S256", () => {
+	const uri = "https://chatgpt.com/connector/oauth/abc-123";
+	const url = new URL("https://example.invalid/connect");
+	url.search = new URLSearchParams({
+		client_id: clientFor(uri) || "",
+		redirect_uri: uri,
+		response_type: "code",
+		code_challenge: "a".repeat(43),
+		code_challenge_method: "S256",
+		state: "state",
+		resource: "https://example.invalid/mcp",
+	}).toString();
+	expect(authorization(url)?.callback).toBe(uri);
+	for (const [key, value] of [
+		["redirect_uri", uri + ".evil"],
+		["resource", "https://other.invalid/mcp"],
+		["code_challenge_method", "plain"],
+		["state", ""],
+	]) {
+		const copy = new URL(url);
+		copy.searchParams.set(key, value);
+		expect(authorization(copy)).toBeNull();
+	}
+});
+
+import { POST as mcp } from "../app/mcp/route";
+test("MCP negotiates tools, validates fields and sends only bounded additions", async () => {
+	vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.invalid");
+	vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture");
+	const batches: unknown[] = [];
+	vi.stubGlobal(
+		"fetch",
+		async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init);
+			expect(new URL(request.url).pathname).toBe(
+				"/rest/v1/rpc/calendar_append",
+			);
+			const { batch } = await request.json();
+			if (batch) batches.push(batch);
+			return Response.json(batch ? batch.length : 0);
+		},
+	);
+	try {
+		const call = async (method: string, params: unknown) =>
+			(
+				await mcp(
+					new Request("https://example.invalid/mcp", {
+						method: "POST",
+						headers: { authorization: "Bearer " + "a".repeat(72) },
+						body: JSON.stringify({ jsonrpc: "2.0", method, params, id: 1 }),
+					}),
+				)
+			).json();
+		expect(
+			(await call("initialize", { protocolVersion: "2025-06-18" })).result
+				.protocolVersion,
+		).toBe("2025-06-18");
+		const [tool] = (await call("tools/list", {})).result.tools;
+		const send = (activities: unknown[]) =>
+			call("tools/call", { name: tool.name, arguments: { activities } });
+		const workout = {
+			title: "Core",
+			kind: "workout",
+			date,
+			time: "09:00",
+			duration: 20,
+		};
+		expect((await send([{ ...workout, owner: "other" }])).error.code).toBe(
+			-32602,
+		);
+		expect((await send([{ ...workout, date: "2026-02-31" }])).error.code).toBe(
+			-32602,
+		);
+		expect((await send([workout])).result.content[0].text).toContain(
+			'"added":1',
+		);
+		expect(batches).toEqual([[workout]]);
+	} finally {
+		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
 	}
 });
