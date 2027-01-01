@@ -29,7 +29,20 @@ export async function GET(req: Request) {
 			await db.rpc("has_active_session");
 		if (sessionError) return fail(500);
 		if (!active) return fail(401);
-		if (req.method === "HEAD") return new Response(null, { status: 204 });
+		if (req.method === "HEAD") {
+			const { data: profile, error } = await db
+				.from("profiles")
+				.select("revision")
+				.maybeSingle();
+			if (error) return fail(500);
+			return new Response(null, {
+				status: 204,
+				headers: {
+					"X-Workspace-Revision": String(profile?.revision ?? 0),
+					"Cache-Control": "private, no-store",
+				},
+			});
+		}
 		const { data, error } = await db.rpc("workspace");
 		return error
 			? fail(500)

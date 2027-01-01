@@ -58,7 +58,7 @@ export function useWorkspace() {
 					? "Conflicto · Recarga / Reload"
 					: "Sin sincronizar / Not synced · " + r.status,
 			);
-		if (checkOnly) return;
+		if (checkOnly) return Number(r.headers.get("X-Workspace-Revision"));
 		const result = await r.json();
 		if (owner.current !== account) throw Error(expired);
 		return result;
@@ -154,7 +154,22 @@ export function useWorkspace() {
 				return;
 			checking = true;
 			try {
-				await request(undefined, true);
+				const remote = await request(undefined, true);
+				const canRefresh = () =>
+					active && !saving.current && !document.querySelector("dialog[open]");
+				if (remote > revision.current && canRefresh()) {
+					const snapshot = await request();
+					if (
+						snapshot &&
+						snapshot.revision > revision.current &&
+						canRefresh()
+					) {
+						const next = schema.parse(snapshot);
+						revision.current = snapshot.revision;
+						remember(undefined);
+						show(next);
+					}
+				}
 			} catch (e) {
 				if (active && e instanceof Error && e.message === expired) {
 					clearPrivateWorkspace();

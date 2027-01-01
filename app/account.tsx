@@ -10,6 +10,25 @@ export function Account({
 	timerKey: string;
 	fail: (s: string) => void;
 }) {
+	const [notice, notify] = useState("");
+	async function disconnect() {
+		if (!cloud) return;
+		wait(true);
+		try {
+			const { error } = await cloud.rpc("calendar_consent", {
+				challenge_value: null,
+				callback_uri: null,
+			});
+			if (error) throw Error();
+			notify(t("Conexión revocada", "Connection revoked"));
+		} catch {
+			notify(
+				t("No se pudo revocar la conexión", "Could not revoke connection"),
+			);
+		} finally {
+			wait(false);
+		}
+	}
 	const [confirmation, type] = useState(""),
 		[busy, wait] = useState(false);
 	async function manage(action: "local" | "global" | "others" | "erase") {
@@ -54,6 +73,25 @@ export function Account({
 	}
 	return (
 		<fieldset disabled={busy}>
+			<details>
+				<summary>ChatGPT · MCP</summary>
+				<p>
+					{t(
+						"Añade esta dirección en ChatGPT como aplicación MCP con OAuth. Permite añadir actividades, sin leer tu calendario.",
+						"Add this URL to ChatGPT as an MCP app with OAuth. It can add activities without reading your calendar.",
+					)}
+				</p>
+				<input
+					aria-label="MCP URL"
+					value={location.origin + "/mcp"}
+					readOnly
+					onFocus={(e) => e.target.select()}
+				/>
+				<button type="button" onClick={disconnect}>
+					{t("Revocar conexión", "Revoke connection")}
+				</button>
+				{notice && <p role="status">{notice}</p>}
+			</details>
 			<button type="button" onClick={() => manage("local")}>
 				{t("Cerrar sesión", "Sign out")}
 			</button>
