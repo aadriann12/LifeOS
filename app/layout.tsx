@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Viewport } from "next";
 import "./styles.css";
 import "./access.css";
+import "./agenda.css";
 export const viewport: Viewport = {
 	width: "device-width",
 	initialScale: 1,

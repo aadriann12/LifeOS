@@ -38,7 +38,11 @@ export function demo() {
 		"Entrenamiento",
 		"Tiempo de lectura",
 	].map((title, j) =>
-		make("event", title, {
+		make(j === 3 ? "workout" : "event", title, {
+			body:
+				j === 3
+					? "Movilidad · 10 min\nCircuito de fuerza · 40 min\nVuelta a la calma · 10 min"
+					: "",
 			date,
 			time: ["09:00", "10:30", "13:00", "17:00", "20:30"][j],
 			duration: [45, 90, 60, 60, 30][j],
@@ -58,6 +62,17 @@ export function demo() {
 	const items: Item[] = [
 		...tasks,
 		...events,
+		make("workout", "Paseo al aire libre", {
+			date: shift(date, 1),
+			time: "08:30",
+			duration: 30,
+		}),
+		make("workout", "Movilidad", {
+			date: shift(date, -1),
+			time: "18:00",
+			duration: 20,
+			state: "done",
+		}),
 		...habits,
 		make("goal", "Leer 24 libros", { target: 24, value: 9 }),
 		make("project", "Renovar el portfolio"),

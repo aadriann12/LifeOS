@@ -25,6 +25,9 @@ import {
 } from "lucide-react";
 import { TZDate } from "@date-fns/tz";
 import { splitSeries, type Scope } from "../lib/series";
+import { toggleActivity } from "../lib/agenda";
+import { CalendarImport } from "./calendar-import";
+import { Agenda } from "./agenda";
 import { Calendar } from "./calendar";
 import { SignIn } from "./sign-in";
 import { Account } from "./account";
@@ -252,9 +255,14 @@ function Workspace({
 	const action = t("Organizar mi día", "Plan my day");
 	const add = t("Añadir tarea", "Add task");
 	const planButton = (
-		<button type="button" className="primary" onClick={() => organize()}>
+		<button
+			type="button"
+			className="primary"
+			aria-label={action}
+			onClick={() => organize()}
+		>
 			<Sparkles size={17} />
-			{action}
+			<span>{action}</span>
 		</button>
 	);
 	const empty = (
@@ -293,28 +301,18 @@ function Workspace({
 				draggable
 				onDragStart={(e) => e.dataTransfer.setData("text/plain", i.id)}
 			>
-				{["task", "habit"].includes(i.kind) && i.state !== "trash" && (
-					<button
-						type="button"
-						className={"check " + (checked ? "checked" : "")}
-						aria-label={t("Completar ", "Complete ") + i.title}
-						aria-pressed={checked}
-						onClick={() =>
-							update(
-								i.repeat === "none"
-									? { ...i, state: checked ? "open" : "done" }
-									: {
-											...i,
-											logs: checked
-												? i.logs.filter((d) => d !== logDay)
-												: [...i.logs, logDay],
-										},
-							)
-						}
-					>
-						{checked && <Check size={14} />}
-					</button>
-				)}
+				{["task", "habit", "workout", "study"].includes(i.kind) &&
+					i.state !== "trash" && (
+						<button
+							type="button"
+							className={"check " + (checked ? "checked" : "")}
+							aria-label={t("Completar ", "Complete ") + i.title}
+							aria-pressed={checked}
+							onClick={() => update(toggleActivity(i, logDay))}
+						>
+							{checked && <Check size={14} />}
+						</button>
+					)}
 				<button
 					type="button"
 					className={"entryName " + (checked ? "finished" : "")}
@@ -600,6 +598,14 @@ function Workspace({
 				: date.getHours() < 12
 					? "01-saludo"
 					: "07-tareas";
+	const agendaProps = {
+		items: active,
+		t,
+		edit: editOccurrence,
+		update,
+		add: (d: string) => create("workout", d),
+		busy,
+	};
 	const home = (
 		<>
 			<section className="hero">
@@ -626,9 +632,13 @@ function Workspace({
 					</b>{" "}
 					{t("para hoy.", "today.")}
 				</p>
-				<div className="day-actions">
-					{planButton}
+				<div className="day-actions heroActions">
 					<img src={`/mascot/${dayPose}.png`} width="112" height="112" alt="" />
+					{planButton}
+					<button type="button" onClick={() => visit("today")}>
+						{t("Ver mi día", "My day")}
+						<ChevronRight size={16} />
+					</button>
 				</div>
 			</section>
 			<Dashboard
@@ -733,41 +743,41 @@ function Workspace({
 					.slice(0, 3)
 			: [];
 	const title =
-		modal === "files"
-			? t("Importar y exportar", "Import and export")
-			: modal === "layout"
-				? t("Personalizar panel", "Customize dashboard")
-				: modal === "routine"
-					? name("routine")
-					: modal === "scope"
-						? t("Editar evento", "Edit event")
-						: modal === "editor"
-							? draft?.title
-								? t("Editar", "Edit")
-								: t("Crear", "Create")
-							: modal === "plan"
-								? action
-								: modal === "search"
-									? t("Buscar", "Search")
-									: modal === "now"
-										? t("¿Qué hago ahora?", "What now?")
-										: modal === "alerts"
-											? t("Próximos vencimientos", "Upcoming deadlines")
-											: modal === "import"
-												? t("Restaurar copia", "Restore backup")
-												: modal === "menu"
-													? "LifeOS"
-													: name("settings");
+		modal === "chatgpt"
+			? "ChatGPT · LifeOS"
+			: modal === "files"
+				? t("Importar y exportar", "Import and export")
+				: modal === "layout"
+					? t("Personalizar panel", "Customize dashboard")
+					: modal === "routine"
+						? name("routine")
+						: modal === "scope"
+							? t("Editar evento", "Edit event")
+							: modal === "editor"
+								? draft?.title
+									? t("Editar", "Edit")
+									: t("Crear", "Create")
+								: modal === "plan"
+									? action
+									: modal === "search"
+										? t("Buscar", "Search")
+										: modal === "now"
+											? t("¿Qué hago ahora?", "What now?")
+											: modal === "alerts"
+												? t("Próximos vencimientos", "Upcoming deadlines")
+												: modal === "import"
+													? t("Restaurar copia", "Restore backup")
+													: modal === "menu"
+														? "LifeOS"
+														: name("settings");
 	const list =
-		page === "today"
-			? daily
-			: page === "inbox"
-				? inbox
-				: page === "trash"
-					? items.filter((i) => i.state === "trash")
-					: page === "task"
-						? tasks
-						: active.filter((i) => i.kind === page);
+		page === "inbox"
+			? inbox
+			: page === "trash"
+				? items.filter((i) => i.state === "trash")
+				: page === "task"
+					? tasks
+					: active.filter((i) => i.kind === page);
 	const newKind =
 		page === "inbox"
 			? "idea"
@@ -890,9 +900,24 @@ function Workspace({
 						home
 					) : (
 						<>
-							<header className="pageTitle">
+							<header
+								className={
+									page === "calendar" || page === "today"
+										? "pageTitle agendaTitle"
+										: "pageTitle"
+								}
+							>
 								<h1>{name(page)}</h1>
 								{["today", "task", "calendar"].includes(page) && planButton}
+								{page === "calendar" && (
+									<button
+										type="button"
+										className="outline calendarConnect"
+										onClick={() => open("chatgpt")}
+									>
+										ChatGPT
+									</button>
+								)}
 								{!["trash", "more", "stats"].includes(page) && (
 									<button
 										type="button"
@@ -910,6 +935,10 @@ function Workspace({
 								<article className="modules">
 									{pages.slice(14).map(link)}
 								</article>
+							) : page === "today" ? (
+								<article className="calendar">
+									<Agenda {...agendaProps} day={today} />
+								</article>
 							) : page === "calendar" ? (
 								<Calendar
 									day={day}
@@ -917,28 +946,13 @@ function Workspace({
 									items={active}
 									selectDay={selectDay}
 									t={t}
-									render={(d) => (
-										<section key={d}>
-											<h3>{weekday(d)}</h3>
-											{agenda(d)}
-											{active
-												.filter(
-													(i) =>
-														!i.time &&
-														[
-															"task",
-															"habit",
-															"routine",
-															"workout",
-															"study",
-														].includes(i.kind) &&
-														i.state !== "paused" &&
-														i.state !== "inbox" &&
-														occurs(i, d),
-												)
-												.slice(0, count)
-												.map((i) => row(i, d))}
-										</section>
+									render={(d, workouts) => (
+										<Agenda
+											key={d}
+											{...agendaProps}
+											day={d}
+											workouts={workouts}
+										/>
 									)}
 								/>
 							) : page === "stats" ? (
@@ -1087,6 +1101,21 @@ function Workspace({
 								)}
 							</button>
 						))}
+					{modal === "chatgpt" && (
+						<CalendarImport
+							t={t}
+							items={items}
+							day={day}
+							privateMode={privateMode}
+							busy={busy}
+							submit={async (batch) => {
+								if (await save({ ...data, items: [...batch, ...items] })) {
+									selectDay(batch[0].date);
+									close();
+								}
+							}}
+						/>
+					)}
 					{modal === "editor" && draft && (
 						<Editor
 							initial={draft}

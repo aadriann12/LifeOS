@@ -1,0 +1,379 @@
+.heroActions {
+	gap: 8px;
+}
+.heroActions button:last-child {
+	min-height: 44px;
+	background: var(--card);
+	color: var(--link);
+	font-weight: 600;
+	gap: 2px;
+	border-radius: 12px;
+	padding-inline: 12px;
+}
+.weekTools,
+.planActions,
+.planHead,
+.activityTitle small,
+.dayMarks,
+.activity details summary {
+	display: flex;
+	align-items: center;
+}
+.weekTools {
+	margin: 14px 0 10px;
+	gap: 3px;
+}
+.weekTools button,
+.planActions button {
+	min-height: 42px;
+	font-size: 13px;
+	font-weight: 550;
+	padding: 6px 10px;
+	gap: 5px;
+	border-radius: 11px;
+	color: var(--sub);
+}
+.weekTools .trainingFilter {
+	margin-left: auto;
+}
+.weekTools button[aria-pressed="true"],
+.planActions button[aria-pressed="true"] {
+	color: var(--link);
+	background: var(--soft);
+}
+.dayMarks {
+	height: 16px;
+	justify-content: center;
+	gap: 2px;
+	font-size: 10px;
+	color: var(--link);
+}
+.dayMarks svg {
+	color: #ed8443;
+}
+.dayStrip [aria-pressed="true"] .dayMarks,
+.dayStrip [aria-pressed="true"] .dayMarks svg {
+	color: white;
+}
+.dayStrip {
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 14px;
+	margin-bottom: 12px;
+}
+.planHead,
+.planActions {
+	justify-content: space-between;
+	gap: 4px;
+}
+.planHead h3,
+.calendar .planHead h3 {
+	margin: 0 0 4px;
+	font-size: clamp(17px, 4.7vw, 21px);
+	letter-spacing: -0.55px;
+}
+.planHead {
+	padding: 6px 0;
+}
+.planActions .text {
+	color: var(--link);
+	padding-left: 0;
+}
+.dailyPlan + .dailyPlan {
+	border-top: 1px solid var(--line);
+	margin-top: 22px;
+	padding-top: 20px;
+}
+.activity {
+	--tone: var(--link);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 44px;
+	align-items: center;
+	border-bottom: 1px solid var(--line);
+	padding: 10px 0;
+}
+.activity:last-child {
+	border-bottom: 0;
+}
+.activity.kind-workout {
+	--tone: #ee7841;
+	background: color-mix(in srgb, var(--tone) 8%, var(--card));
+	border: 1px solid color-mix(in srgb, var(--tone) 25%, var(--card));
+	border-radius: 16px;
+	margin-block: 8px;
+	padding: 10px 4px 10px 12px;
+}
+.activity.kind-habit,
+.activity.kind-routine {
+	--tone: #18ac89;
+}
+.activity.kind-event {
+	--tone: #5792ec;
+}
+.activityTitle {
+	text-align: left;
+	justify-content: flex-start;
+	padding: 4px 0;
+	overflow-wrap: anywhere;
+}
+.activityTitle strong {
+	font-size: 15px;
+	letter-spacing: -0.3px;
+	font-weight: 610;
+	display: block;
+	margin: 4px 0;
+}
+.activityTitle small {
+	font-size: 12px;
+	gap: 4px;
+	line-height: 1.45;
+}
+.activityIcon,
+.activityCheck span {
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+.activityIcon {
+	width: 38px;
+	height: 38px;
+	border-radius: 13px;
+	background: color-mix(in srgb, var(--tone) 14%, var(--card));
+	color: var(--tone);
+}
+.activityCheck {
+	width: 44px;
+	height: 48px;
+}
+.activityCheck span {
+	width: 24px;
+	height: 24px;
+	border: 1.6px solid var(--sub);
+	border-radius: 50%;
+}
+.complete .activityCheck span {
+	background: var(--accent);
+	border: 0;
+	color: white;
+}
+.complete strong {
+	color: var(--sub);
+	text-decoration: line-through;
+}
+.activity details {
+	grid-column: 1 / -1;
+	margin: 0 10px 0 0;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+.activity details summary {
+	gap: 4px;
+	min-height: 38px;
+	font-weight: 550;
+	color: var(--link);
+}
+.activity details summary::-webkit-details-marker {
+	display: none;
+}
+.activity details[open] svg {
+	transform: rotate(180deg);
+}
+.activity details div {
+	white-space: pre-wrap;
+	line-height: 1.7;
+	padding-bottom: 5px;
+}
+@media (min-width: 900px) {
+	.calendar:has(.dailyPlan + .dailyPlan) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px 30px;
+	}
+	.calendar > .weekTools,
+	.calendar > .dayStrip,
+	.calendar > header {
+		grid-column: 1 / -1;
+	}
+	.calendar .dailyPlan:has(+ .dailyPlan),
+	.calendar .dailyPlan + .dailyPlan {
+		border-top: 1px solid var(--line);
+		margin: 0;
+		padding-top: 14px;
+	}
+}
+@media (max-width: 375px) {
+	.weekTools button,
+	.planActions button {
+		font-size: 12px;
+		padding-inline: 5px;
+	}
+	.heroActions .primary {
+		padding-inline: 10px;
+		font-size: 13px;
+	}
+	.heroActions button:last-child {
+		padding-inline: 8px;
+		font-size: 12px;
+	}
+	.activityIcon {
+		width: 30px;
+		height: 34px;
+	}
+	.activityTitle {
+		gap: 7px;
+	}
+}
+.restDay {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+.restDay h3 {
+	margin: 0 0 3px;
+}
+.restDay .text {
+	width: 44px;
+	height: 44px;
+	background: var(--soft);
+	border-radius: 14px;
+}
+.pickDay span,
+.pickView svg {
+	display: none;
+}
+.dateNav .pickView {
+	margin-left: auto;
+}
+.calendar .dateNav {
+	margin-bottom: 0;
+}
+.weekTools {
+	margin-top: 6px;
+}
+@media (max-width: 740px) {
+	.agendaTitle h1 {
+		width: auto;
+		margin: 0 auto 0 0;
+		font-size: clamp(22px, 6.6vw, 27px);
+	}
+	.agendaTitle .primary {
+		width: 44px;
+		padding: 0;
+	}
+	.agendaTitle .primary span {
+		display: none;
+	}
+	.agendaTitle .outline {
+		padding-inline: 10px;
+	}
+	.calendar .dateNav {
+		display: grid;
+		grid-template-columns: 38px minmax(0, 1fr) 38px 44px 40px;
+		gap: 2px;
+	}
+	.pickDay,
+	.pickView {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 44px;
+	}
+	.pickDay span {
+		display: block;
+		text-align: center;
+		font-size: clamp(12px, 3.8vw, 16px);
+		font-weight: 640;
+	}
+	.pickDay span:first-letter {
+		text-transform: uppercase;
+	}
+	.pickView {
+		width: 40px;
+		color: var(--sub);
+		border-radius: 12px;
+		background: var(--bg);
+	}
+	.pickView svg {
+		display: block;
+	}
+	.calendar .dateNav :is(input, select) {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+		grid-column: auto;
+	}
+	.pickDay input::-webkit-calendar-picker-indicator {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+	}
+	.dateNav label:focus-within {
+		outline: 2px solid var(--link);
+		border-radius: 10px;
+	}
+	.calendar .dateNav .text {
+		justify-content: center;
+	}
+	.calendar:has(.dateNav) {
+		padding-top: 10px;
+	}
+	.agendaTitle + .calendar .dayStrip {
+		gap: 2px;
+		padding-bottom: 12px;
+		margin-bottom: 8px;
+	}
+	.activityTitle > span:last-child {
+		min-width: 0;
+	}
+	.activityTitle small {
+		flex-wrap: wrap;
+	}
+	.dailyPlan + .dailyPlan {
+		margin-top: 14px;
+		padding-top: 12px;
+	}
+	.weekTools button {
+		min-height: 40px;
+	}
+}
+.calendarConnect {
+	color: var(--link);
+}
+.importPlan {
+	display: grid;
+	gap: 14px;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.importPlan strong {
+	display: block;
+}
+.importPlan p,
+.importPlan h3 {
+	margin: 0;
+}
+.importPlan summary {
+	font-weight: 600;
+	color: var(--link);
+	padding-block: 8px;
+}
+@media (max-width: 740px) {
+	.calendarConnect + .outline {
+		display: none;
+	}
+}
+@media (max-width: 759px) {
+	.hero {
+		position: relative;
+	}
+	.hero .day-actions img {
+		position: absolute;
+		right: 3.5%;
+		bottom: 72px;
+		width: clamp(54px, 19vw, 84px);
+	}
+}

@@ -1,5 +1,7 @@
+import { TrainingFilter } from "./agenda";
+import { dayItems } from "../lib/agenda";
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Dumbbell, LayoutGrid } from "lucide-react";
 import {
 	format,
 	startOfWeek,
@@ -22,14 +24,10 @@ export function Calendar({
 	selectDay: (d: string) => void;
 	t: Translate;
 	items: Item[];
-	render: (d: string) => ReactNode;
+	render: (d: string, workouts: boolean) => ReactNode;
 }) {
-	const [view, change] = useState(() =>
-		typeof window !== "undefined" &&
-		window.matchMedia("(max-width: 740px)").matches
-			? 0
-			: 2,
-	);
+	const [workouts, filter] = useState(false);
+	const [view, change] = useState(1);
 	const date = new Date(day + "T12:00");
 	const fmt = (x: Date) => format(x, "yyyy-MM-dd");
 	const first = fmt(startOfWeek(date, { weekStartsOn: 1 }));
@@ -47,6 +45,7 @@ export function Calendar({
 			["task", "habit", "event", "routine", "workout", "study"].includes(
 				i.kind,
 			) &&
+			(!workouts || i.kind === "workout") &&
 			i.state !== "paused" &&
 			i.state !== "inbox",
 	);
@@ -102,7 +101,7 @@ export function Calendar({
 	}
 	return (
 		<article className="calendar">
-			<header>
+			<header className="dateNav">
 				<button
 					type="button"
 					title={t("Anterior", "Previous")}
@@ -110,14 +109,22 @@ export function Calendar({
 				>
 					<ChevronLeft />
 				</button>
-				<input
-					aria-label={t("Calendario", "Calendar")}
-					type="date"
-					value={day}
-					onChange={(e) => {
-						if (e.target.value) selectDay(e.target.value);
-					}}
-				/>
+				<label className="pickDay">
+					<span>
+						{date.toLocaleDateString(t("es", "en"), {
+							month: "long",
+							year: "numeric",
+						})}
+					</span>
+					<input
+						aria-label={t("Calendario", "Calendar")}
+						type="date"
+						value={day}
+						onChange={(e) => {
+							if (e.target.value) selectDay(e.target.value);
+						}}
+					/>
+				</label>
 				<button
 					type="button"
 					title={t("Siguiente", "Next")}
@@ -128,32 +135,74 @@ export function Calendar({
 				<button type="button" className="text" onClick={() => selectDay(today)}>
 					{t("Hoy", "Today")}
 				</button>
-				<select
-					aria-label={t("Vista", "View")}
-					value={view}
-					onChange={(e) => change(+e.target.value)}
-				>
-					{["Día", "Semana", "7 días", "Agenda", "Mes", "Año"].map((v, j) => (
-						<option key={v} value={j}>
-							{t(v, ["Day", "Week", "7 days", "Agenda", "Month", "Year"][j])}
-						</option>
-					))}
-				</select>
+
+				<label className="pickView">
+					<LayoutGrid size={18} />
+					<select
+						aria-label={t("Vista", "View")}
+						value={view}
+						onChange={(e) => change(+e.target.value)}
+					>
+						{["Día", "Semana", "7 días", "Agenda", "Mes", "Año"].map((v, j) => (
+							<option key={v} value={j}>
+								{t(v, ["Day", "Week", "7 days", "Agenda", "Month", "Year"][j])}
+							</option>
+						))}
+					</select>
+				</label>
 			</header>
-			{view === 0 && (
+			<div className="weekTools">
+				<button
+					type="button"
+					aria-pressed={view === 0}
+					onClick={() => change(0)}
+				>
+					{t("Día", "Day")}
+				</button>
+				<button
+					type="button"
+					aria-pressed={view === 1}
+					onClick={() => change(1)}
+				>
+					{t("Semana", "Week")}
+				</button>
+				<TrainingFilter
+					active={workouts}
+					t={t}
+					change={() => filter(!workouts)}
+				/>
+			</div>
+			{view >= 2 && (
+				<h3>
+					{t(
+						["", "", "7 días", "Agenda", "Mes", "Año"][view],
+						["", "", "7 days", "Agenda", "Month", "Year"][view],
+					)}
+				</h3>
+			)}
+			{(view === 0 || view === 1) && (
 				<div className="dayStrip">
 					{Array.from({ length: 7 }, (_, j) => shift(first, j)).map((d) => {
 						const current = new Date(d + "T12:00");
+						const scheduled = dayItems(events, d);
 						return (
 							<button
 								type="button"
 								key={d}
 								aria-pressed={d === day}
 								aria-current={d === today ? "date" : undefined}
-								aria-label={current.toLocaleDateString(t("es", "en"), {
-									dateStyle: "full",
-								})}
-								onClick={() => selectDay(d)}
+								aria-label={
+									current.toLocaleDateString(t("es", "en"), {
+										dateStyle: "full",
+									}) +
+									" · " +
+									scheduled.length +
+									t(" actividades", " activities")
+								}
+								onClick={() => {
+									selectDay(d);
+									change(0);
+								}}
 							>
 								<small>
 									{current
@@ -161,6 +210,12 @@ export function Calendar({
 										.slice(0, 2)}
 								</small>
 								{current.getDate()}
+								<span className="dayMarks">
+									{scheduled.some((i) => i.kind === "workout") && (
+										<Dumbbell size={14} />
+									)}
+									{scheduled.length > 0 && <b>{scheduled.length}</b>}
+								</span>
 							</button>
 						);
 					})}
@@ -177,7 +232,7 @@ export function Calendar({
 					shift(view === 1 ? first : day, j),
 				)
 					.filter((d) => view !== 3 || events.some((i) => occurs(i, d)))
-					.map(render)
+					.map((d) => render(d, workouts))
 			)}
 			{view === 3 &&
 				!events.some((i) =>
