@@ -1,5 +1,5 @@
 # LifeOS delivery plan
-Current state: Vercel deployment with Supabase account support. Active phase: 12, mobile ergonomics (12d). Last verified: 01g transport guard and 12d mobile workflows in Chromium. Next: 12c physical phone and accessibility checks. Hosted end-to-end account checks still require authorized test identities.
+Current state: weekly agenda and ChatGPT calendar connector. Active phase: 11. Last verified: 11m on mobile Chromium and 11n in local protocol and SQL tests. Next: connect an authorized ChatGPT account and validate one hosted write. Real end-to-end account consent is pending.
 Checks: npm ci, npm run check, npm test, npm run build, npm run e2e. See docs/testing.md for database checks.
 Design: App Router with client workspace, pure domain functions and server identity checks. Separate browser demo from authenticated PostgreSQL entities. UUID references, revision checks and owner RLS. Local calendar dates differ from absolute timer instants. Sidebar groups daily work and optional modules, bottom navigation on phones.
 P0 essential, P1 core, P2 advanced, P3 optional. [ ] pending, [~] active, [x] verified, [!] blocked, [?] implemented awaiting verification.
@@ -164,3 +164,13 @@ State | ID | Task | Priority | Depends | Module | Description and acceptance | T
 
 - 12d: updated account layout, daily navigation, task capture and calendar. Local production check passed with 40 nonblocking lint warnings. All 19 Vitest and 23 Playwright cases passed. Configured form navigation tested separately with synthetic settings in Chromium, including email, password visibility, signup and recovery controls. Physical keyboards, assistive technology and live identity exchange remain unverified in this pass.
 - 01g: require HTTPS and public Supabase configuration. Passed 22 Vitest tests, 23 Chromium cases, four build configuration cases and a local production build. Type checks passed with 40 lint warnings. Existing hosted login used TLS 1.3, redirected HTTP and rejected anonymous workspace access. Tested the login destination with a synthetic browser request intercepted before submission. Live account verification remains separate.
+
+## 11 — ChatGPT calendar delivery
+Current work: mobile activity planning and restricted MCP writes. Verify SQL locally before deploying, then verify hosted OAuth discovery. Final client connection requires user consent in ChatGPT.
+
+State | ID | Task | Priority | Depends | Module | Description and acceptance | Tests | Blockers | Engineering notes
+---|---|---|---|---|---|---|---|---|---
+[x] | 11m | Weekly and daily agenda | P1 | 12d | app/calendar, app/page | Week strip, daily checklist and workout details | Mobile completion, recurrence, reload | none | Use local dates
+[?] | 11n | Calendar connector | P1 | 01g | supabase, app/mcp | OAuth consent, bounded writes, deduplication and revocation | Two owners, PKCE, replay, discovery | ChatGPT user authorization | No private workspace read scope
+
+- 11m and 11n evidence: 25 Vitest and 26 Chromium tests passed. Build and strict checks passed with 54 lint warnings after integration with the updated icons and mascot. Hosted migration applied, anonymous consent and private schema access denied, invalid grant rejected. Synthetic SQL coverage checks ownership, replay, refresh, duplicate handling, atomic rollback and revocation. Mobile paste tests include validation and saving. No real user token or ChatGPT consent used.

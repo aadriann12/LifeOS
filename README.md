@@ -12,6 +12,7 @@ A personal organizer with deterministic day planning. **Development preview.** T
 4. The sandbox stores fictional examples and changes in this browser's IndexedDB. Clear site data to reset. Do not enter sensitive information. The public introduction lives at /about. Account mode uses /access and a separate backend.
 
 ## Current scope
+- [ChatGPT calendar connector](docs/integrations.md#chatgpt-calendar), optional write-only OAuth access, previewed plan paste, weekly workout filter and daily checklist. Apply the calendar migration after the verified email migration.
 - Guided setup, responsive dashboard, light/dark/automatic/high contrast preferences and module visibility.
 - Task list, saved filters, editable table, bulk actions, timeline, matrix, inbox, board, repeat rules, links, dependency checks, trash, undo, six calendar views, scoped recurring event edits and plan preview.
 - Basic goal and project tracking, daily habit checks and heatmaps, routine step timer, timestamp-based focus, Markdown notes with preview and history, session totals and 25 optional templates.

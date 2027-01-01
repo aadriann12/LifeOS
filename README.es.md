@@ -5,6 +5,9 @@ Organizador personal con planificación por reglas. Versión de desarrollo con d
 
 ![Panel real de la demo](public/dashboard.webp)
 
+## Entrenamientos y ChatGPT
+En Calendario puedes filtrar la semana por entrenamientos o tocar un día. En Inicio → Ver mi día puedes marcar actividades completadas. Para importar un plan desde el móvil abre Calendario → ChatGPT y copia las instrucciones. Pega la respuesta, revisa y confirma. Para habilitar MCP en tu propio despliegue aplica supabase/migrations/20261229000100_calendar_connector.sql después de la migración de correo verificado. Consulta la [guía de conexión](docs/integrations.md#chatgpt-calendar).
+
 ## Instalación
 1. Instala Node 24 y ejecuta `npm ci` en la raíz del proyecto.
 2. Ejecuta `npm run dev` y abre http://localhost:3000. La demo guarda datos ficticios en IndexedDB y se reinicia al borrar los datos del sitio. No introduzcas información sensible.

@@ -34,3 +34,5 @@ Use the same browser and origin to request and open recovery links. Supabase exc
 Set both Supabase variables or leave both empty. Use the canonical HTTPS origin without user information, path or query, and a key beginning with `sb_publishable_`. Legacy JWT keys are rejected. Use `npm run dev` on loopback or HTTPS for local accounts. A production build served on local HTTP blocks accounts.
 
 Before release, verify HTTP redirects to the HTTPS origin, the certificate is valid, HSTS is present, and anonymous GET requests to `/api/data` return 401. In an isolated browser profile check that login targets the intended HTTPS Auth endpoint. Never export request bodies, HAR files or bearer headers.
+
+For optional ChatGPT access, apply the calendar connector migration after the account migrations and follow the [connection and revocation instructions](integrations.md#chatgpt-calendar).

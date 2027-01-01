@@ -31,3 +31,7 @@ Migration 002 adds a private fixed-window write counter (120 successful profile 
 Migration 003 restricts owner reads and wraps mutation RPCs with a Google provider and live Auth session check. It requires the Supabase session columns id, user_id, not_after and created_at and the session_id JWT claim. The previous implementations move to lifeos_private without API execution grants. Do not expose this schema. Keep application access disabled until all migrations have been applied. Test a revoked session at the database and HTTP layers on every Auth upgrade.
 
 The verified email migration additionally permits confirmed email accounts with a live session. It checks auth.users.email_confirmed_at inside the existing session guard.
+
+## Calendar grants
+
+The optional calendar migration adds two private, RLS-enabled tables. Both cascade from the profile. calendar_grants retains hashed, single-owner credentials with expiration and a pending S256 challenge. calendar_receipts stores only per-owner digests for idempotent writes and creation times. Neither table is exposed to anonymous or authenticated roles. An active owner session may call calendar_consent to authorize or revoke. Anonymous-role RPC calls to calendar_exchange require a matching grant proof. calendar_append derives ownership from the active opaque credential, validates a restricted field set, appends in a single transaction and advances the profile revision under lock. It returns a count, never the existing workspace. A stale browser revision cannot remove external changes.
